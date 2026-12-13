@@ -1,0 +1,1787 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tonk online</title>
+<meta name="claude:search" content="Tonk, also spelled Tunk, a five-card rummy-style card game for up to three people passing one device, with up to three computer opponents of different strengths. The player draws, lays down spreads of three of a kind or suited runs, hits on spreads, discards, or drops to claim the low hand. Stakes for a tonk and a double tonk are set before each hand, a running balance is kept, and a new game opens with every player drawing a card for the front. Dark walnut card table with cream playing cards.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap">
+<style>
+  /* Layout idea: one card table in a single column - opponent on top, the table's spreads and piles in the middle, your hand and buttons at the bottom. Single theme by choice. */
+  :root {
+    --wood: #2a1c14; --table: #3a2619; --edge: #5b3d28;
+    --cream: #f4ecd8; --ink: #1d1712; --teal: #5cc8b8; --red-suit: #b3261e;
+    --text: #f1e7d6; --muted: #bda98f; --good: #8fd694; --bad: #ff9d8a;
+    --display: 'Fraunces', Georgia, serif;
+    --body: 'IBM Plex Sans', system-ui, sans-serif;
+    --mono: 'IBM Plex Mono', ui-monospace, Menlo, monospace;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--wood); color: var(--text); font-family: var(--body); font-size: 16px; line-height: 1.45; }
+  main { max-width: 780px; margin: 0 auto; padding: 12px 16px 48px; display: flex; flex-direction: column; gap: 12px; }
+  h1, h2 { font-family: var(--display); margin: 0; text-wrap: balance; }
+  h1 { font-size: 24px; font-weight: 700; } h2 { font-size: 19px; font-weight: 500; }
+  button { font: inherit; cursor: pointer; }
+  button:disabled { cursor: default; }
+  button:focus-visible { outline: 3px solid var(--teal); outline-offset: 2px; }
+  .num { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+  .muted { color: var(--muted); }
+  @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+
+<style>
+  header p { margin: 4px 0 0; color: var(--muted); max-width: 62ch; }
+</style>
+<header>
+  <h1>Tonk</h1>
+</header>
+
+<style>
+  .bar { display: flex; flex-direction: column; gap: 12px; }
+  .barRow { display: flex; flex-wrap: wrap; gap: 10px 24px; align-items: center; justify-content: space-between; }
+  .balances { display: flex; flex-wrap: wrap; gap: 8px 24px; margin: 0; }
+  .balances dt { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+  .balances dd { margin: 0; font-size: 22px; }
+  .stakes, .setup { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; }
+  .stepper { display: flex; align-items: center; gap: 6px; }
+  .stepper button { width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--teal); background: transparent; color: var(--teal); line-height: 1; }
+  .stepper button:disabled, .setup button:disabled { opacity: .4; }
+  .stepper .num { min-width: 2ch; text-align: center; font-size: 18px; }
+  .pick { display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: center; border: 0; margin: 0; padding: 0; }
+  .pick legend { float: left; padding: 0; margin-right: 12px; color: var(--muted); font-size: 13px; text-transform: uppercase; letter-spacing: .08em; }
+  .pick label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+  .pick small { color: var(--muted); }
+  .pick input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--teal); }
+  .pick input[type="text"] { width: 9.5ch; font: inherit; color: var(--text); background: var(--wood); border: 1px solid var(--edge); border-radius: 6px; padding: 3px 6px; }
+  .pick input:disabled { opacity: .6; }
+  .setup { row-gap: 12px; }
+  #newGame { background: transparent; color: var(--text); border: 1px solid var(--teal); border-radius: 99px; padding: 5px 14px; }
+</style>
+<style>
+  .online { background: var(--table); border: 1px solid var(--edge); border-radius: 14px; padding: 12px 16px; display: flex; flex-direction: column; gap: 10px; }
+  .online .line { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
+  .online input[type="text"] { font: inherit; color: var(--text); background: var(--wood); border: 1px solid var(--edge); border-radius: 6px; padding: 5px 8px; }
+  #netName { width: 12ch; } #joinCode { width: 8ch; text-transform: uppercase; letter-spacing: .12em; }
+  .online button { background: transparent; color: var(--text); border: 1px solid var(--teal); border-radius: 99px; padding: 5px 14px; }
+  .online button:disabled { opacity: .4; }
+  .code { font-family: var(--mono); font-size: 26px; letter-spacing: .16em; color: var(--teal); }
+  .online p { margin: 0; max-width: 68ch; }
+  .people { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; margin: 0; padding: 0; }
+  .people li { border: 1px solid var(--edge); border-radius: 99px; padding: 2px 10px; }
+</style>
+<section class="online" id="onlinePanel" aria-labelledby="onlineTitle">
+  <h2 id="onlineTitle">Play online</h2>
+  <div id="onlineIdle" class="line">
+    <label for="netName">Your name</label><input type="text" id="netName" maxlength="12" value="Player">
+    <button id="hostBtn" type="button">Host a table</button>
+    <span class="muted">or</span>
+    <label for="joinCode">Table code</label><input type="text" id="joinCode" maxlength="5" autocomplete="off">
+    <button id="joinBtn" type="button">Join</button>
+  </div>
+  <div id="onlineLive" hidden>
+    <div class="line"><span id="roleLine"></span><span class="code" id="tableCode"></span><button id="leaveBtn" type="button">Leave the table</button></div>
+    <ul class="people" id="lobbyList"></ul>
+  </div>
+  <p class="muted" id="netStatus" role="status" aria-live="polite"></p>
+</section>
+
+<section class="bar" id="scoreBar" aria-label="Score and stakes">
+  <div class="barRow">
+    <dl class="balances" id="balances"></dl>
+    <div class="stakes">
+      <div class="stepper"><span id="singleLabel">Tonk pays</span>
+        <button id="singleDown" type="button" aria-label="Lower the tonk payment">&minus;</button>
+        <span class="num" id="single"></span>
+        <button id="singleUp" type="button" aria-label="Raise the tonk payment">+</button></div>
+      <div class="stepper"><span id="doubleLabel">Double pays</span>
+        <button id="doubleDown" type="button" aria-label="Lower the double payment">&minus;</button>
+        <span class="num" id="double"></span>
+        <button id="doubleUp" type="button" aria-label="Raise the double payment">+</button></div>
+    </div>
+  </div>
+</section>
+
+<style>
+  .front { background: var(--table); border: 1px solid var(--edge); border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+  .front p { margin: 0; max-width: 62ch; }
+  .drawRow { display: flex; flex-wrap: wrap; gap: 14px; }
+  .drawn { display: flex; flex-direction: column; gap: 4px; align-items: center; font-size: 13px; color: var(--muted); }
+  .drawn.low { color: var(--teal); font-weight: 600; }
+  .front h3 { margin: 0; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+  #dealFirst { align-self: flex-start; border-radius: 10px; padding: 10px 18px; border: 0; background: var(--teal); color: var(--ink); font-weight: 600; }
+</style>
+<section class="front" id="frontPanel" aria-labelledby="frontTitle" hidden>
+  <h2 id="frontTitle">Drawing for the front</h2>
+  <div id="frontRounds"></div>
+  <p id="frontResult"></p>
+  <button id="dealFirst" type="button">Deal the first hand</button>
+</section>
+
+<style>
+  .table { background: var(--table); border: 1px solid var(--edge); border-radius: 14px; padding: 12px 16px; display: flex; flex-direction: column; gap: 10px; }
+  .seat { display: flex; flex-direction: column; gap: 6px; }
+  .seat h2 { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: baseline; }
+  .seat h2 small { font-family: var(--body); font-size: 14px; color: var(--muted); font-weight: 400; }
+  .opps { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
+  .opps .seat { border: 1px solid var(--edge); border-radius: 10px; padding: 8px 10px; }
+  .opps .seat h2 { font-size: 17px; }
+  .opps .seat.turn { border-color: var(--teal); }
+  .opps .row { min-height: 56px; gap: 5px; }
+  .chip.front { border-color: var(--teal); color: var(--teal); }
+  .dis { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; font-size: 13px; color: var(--muted); }
+  .dis .lbl { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .08em; margin-right: 2px; }
+  .dis .d { background: var(--cream); color: var(--ink); border-radius: 4px; padding: 1px 5px; font-family: var(--mono); font-weight: 500; white-space: nowrap; border: 2px solid transparent; }
+  .dis .d.red { color: var(--red-suit); }
+  .dis .d.top { border-color: var(--teal); }
+  .dis .d.taken { background: transparent; color: var(--muted); border: 1px dashed var(--edge); text-decoration: line-through; }
+  .dis .who { font-size: 12px; }
+
+  .chip { font-family: var(--body); font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; padding: 1px 8px; border-radius: 99px; border: 1px solid var(--bad); color: var(--bad); }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; min-height: 76px; }
+  .last { margin: 0; padding: 6px 10px; font-size: 14px; border-left: 4px solid var(--teal); background: rgba(92, 200, 184, .1); border-radius: 0 8px 8px 0; max-width: 68ch; }
+  .last b { color: var(--teal); font-weight: 600; }
+  .card { width: 52px; height: 74px; border-radius: 8px; border: 2px solid transparent; background: var(--cream); color: var(--ink); display: inline-flex; flex-direction: column; align-items: center; justify-content: center; padding: 0; line-height: 1; transition: transform .1s; }
+  .card .rank { font-family: var(--display); font-weight: 700; font-size: 24px; }
+  .card .suit { font-size: 20px; }
+  .card.red { color: var(--red-suit); }
+  .card.back { background: repeating-linear-gradient(45deg, #7a3b2e 0 6px, #8d4636 6px 12px); border-color: var(--cream); }
+  .card.small { width: 38px; height: 54px; border-radius: 6px; }
+  .card.small .rank { font-size: 17px; } .card.small .suit { font-size: 14px; }
+  button.card[aria-pressed="true"] { border-color: var(--teal); transform: translateY(-8px); }
+  .card.fresh { border-color: var(--muted); border-style: dashed; }
+  .middle { display: grid; grid-template-columns: auto 1fr; gap: 16px; align-items: start; }
+  .piles { display: flex; gap: 12px; }
+  .pile { display: flex; flex-direction: column; gap: 4px; align-items: center; font-size: 12px; color: var(--muted); }
+  .spreads { display: flex; flex-direction: column; gap: 6px; }
+  .spreads h3 { margin: 0; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+  .spreadList { display: flex; flex-wrap: wrap; gap: 10px; min-height: 40px; }
+  .spread { display: flex; flex-direction: column; gap: 3px; padding: 5px; border-radius: 8px; border: 1px dashed var(--edge); background: transparent; color: var(--muted); font-size: 12px; text-align: left; }
+  .spread .cardsIn { display: flex; gap: 3px; }
+  button.spread.open { border: 2px solid var(--teal); color: var(--teal); }
+  /* The prompt and buttons stay in view at the bottom of the window while the table is on screen. */
+  .command { position: sticky; bottom: 0; z-index: 2; background: var(--table); border-top: 1px solid var(--edge); margin: 0 -16px; padding: 10px 16px; display: flex; flex-direction: column; gap: 8px; }
+  .prompt { min-height: 24px; font-family: var(--display); font-size: 17px; margin: 0; }
+  .prompt.bad { color: var(--bad); }
+  .actions { display: flex; flex-wrap: wrap; gap: 10px; }
+  .actions button { border-radius: 10px; padding: 10px 18px; border: 1px solid var(--muted); background: transparent; color: var(--text); font-weight: 500; }
+  .actions button.main { background: var(--teal); border-color: var(--teal); color: var(--ink); font-weight: 600; }
+  .actions button:disabled { opacity: .4; }
+  .outcome { border: 1px solid var(--teal); border-radius: 10px; padding: 12px 14px; display: flex; flex-direction: column; gap: 4px; }
+  .outcome strong { font-family: var(--display); font-size: 21px; font-weight: 700; }
+  .outcome.won strong { color: var(--good); } .outcome.lost strong { color: var(--bad); }
+  @media (max-width: 520px) { .middle { grid-template-columns: 1fr; } .card { width: 46px; height: 66px; } }
+</style>
+<section class="table" id="table" aria-label="Card table">
+  <div class="opps" id="opps"></div>
+
+  <div class="middle">
+    <div class="piles">
+      <div class="pile"><div id="deck"></div><span id="deckCount"></span></div>
+      <div class="pile"><div id="discard"></div><span>Discard</span></div>
+    </div>
+    <div class="spreads">
+      <h3>Spreads on the table</h3>
+      <div class="spreadList" id="spreads"></div>
+    </div>
+  </div>
+
+  <div class="seat" id="youSeat">
+    <h2><span id="youTitle">Your hand</span> <small id="youInfo"></small><span class="chip front" id="youFront" hidden>Front</span><span class="chip" id="youHeld" hidden>Held</span></h2>
+    <div class="row" id="youHand"></div>
+    <div class="dis" id="youDiscards"></div>
+  </div>
+  <div class="command">
+    <p class="prompt" id="prompt" role="status" aria-live="polite"></p>
+    <div class="actions" id="actions"></div>
+  </div>
+  <div class="outcome" id="outcome" hidden></div>
+</section>
+
+<style>
+  .panel { background: var(--table); border: 1px solid var(--edge); border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+  .panel ol, .panel ul { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; max-width: 68ch; }
+  #log { list-style: none; padding: 0; font-size: 14px; max-height: 240px; overflow-y: auto; }
+  #log li:first-child { color: var(--text); } #log li { color: var(--muted); }
+  .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
+</style>
+<section class="bar panel" id="setupBar" aria-label="Players">
+  <div class="barRow">
+    <div class="setup">
+      <fieldset class="pick" id="peopleSet"><legend>People</legend>
+        <label><input type="checkbox" id="human1On" checked disabled aria-label="Player 1 is playing"><input type="text" id="human1Name" value="Player 1" maxlength="12" aria-label="Name of player 1"></label>
+        <label><input type="checkbox" id="human2On" aria-label="Add a second person"><input type="text" id="human2Name" value="Player 2" maxlength="12" aria-label="Name of player 2"></label>
+        <label><input type="checkbox" id="human3On" aria-label="Add a third person"><input type="text" id="human3Name" value="Player 3" maxlength="12" aria-label="Name of player 3"></label>
+      </fieldset>
+      <fieldset class="pick"><legend>Computer</legend>
+        <label><input type="checkbox" id="pickRuby" checked> Ruby <small>poor</small></label>
+        <label><input type="checkbox" id="pickHank"> Hank <small>good</small></label>
+        <label><input type="checkbox" id="pickPearl"> Pearl <small>strong</small></label>
+      </fieldset>
+      <button id="newGame" type="button">Start new game</button>
+    </div>
+    <span class="muted" id="setupNote"></span>
+  </div>
+</section>
+
+<div class="grid2">
+  <section class="panel" id="logPanel" aria-labelledby="logTitle">
+    <h2 id="logTitle">This hand, move by move</h2>
+    <ol id="log" aria-live="polite"></ol>
+  </section>
+  <section class="panel" aria-labelledby="rulesTitle">
+    <h2 id="rulesTitle">Rules in this game</h2>
+    <ul>
+      <li>Face cards count 10, aces 1, other cards their number. No wild cards.</li>
+      <li>Seats are shuffled when a game starts and stay the same for every hand of that game. Play goes round in the order the players are listed.</li>
+      <li>A new game starts with every player drawing a card. The lowest card gets the front and plays first. After that, whoever won the last hand has the front.</li>
+      <li>A dealt 50 always wins, at once, and pays the double amount. A dealt 49 wins the tonk amount, but only when your first turn comes: if someone drops before then, your 49 counts as 49 points and loses.</li>
+      <li>On your turn: drop, or draw from the deck or the discard pile. Then spread, hit, and discard one card.</li>
+      <li>A spread is three or four of a kind, or three or more in a row in one suit. Aces are low.</li>
+      <li>You can hit any spread on the table. Hitting another player's spread holds them: they cannot drop on their next turn.</li>
+      <li>Getting rid of every card is a tonk. Doing it with two spreads of your own is a double tonk. Every other player pays the winner.</li>
+      <li>Dropping wins if your total is the lowest at the table. If anyone is equal or lower you are caught, and you pay the double amount to each player who caught you.</li>
+      <li>If the deck runs out, the lowest total wins.</li>
+      <li>Ties: if two players are dealt 50, or tie for lowest when the deck runs out, they split the pot. Every other player pays, and the tied players share it equally. Heads up, a tie pays nothing.</li>
+      <li>Online: one player hosts a table and gives the others its code. The host's browser runs the game and sends each player only their own cards. If the host leaves, the table closes. A player who drops out is played by the computer until they join again under the same name.</li>
+      <li>Pass and play: with two or three people, the device is passed round. Each person's hand stays hidden until they tap to show it on their own turn, and is hidden again as soon as they discard.</li>
+      <li>Ruby plays a simple game and only drops on a very low hand. Hank remembers every card shown and drops on a fair total. Pearl works out the odds, and reads what your pickups, discards and decisions not to drop say about your hand. None of them can see your cards.</li>
+      <li>Only the top card of the discard pile can be picked up. Cards under it are dead for the rest of the hand.</li>
+      <li>Each player's last discard is shown at their seat. A plain card is now buried and dead, a teal outline is the top of the pile, and a crossed-out card was picked up by the player named beside it.</li>
+    </ul>
+  </section>
+</div>
+
+</main>
+
+<script src="peerjs.min.js"></script>
+<script>
+'use strict';
+
+/* =====================================================================
+ * Tonk
+ *
+ * Layout of this file:
+ *   1. RULES    - the house rules as numbers and switches
+ *   2. CARDS    - card ids, values, names
+ *   3. SPREADS  - what counts as a spread and what can hit one
+ *   4. ENGINE   - the state of one hand and every legal action on it
+ *   5. OPPONENT - how a computer player chooses its actions
+ *   6. MATCH    - players, balances, stakes and the front across hands
+ *   7. UI       - drawing the page and handling input
+ *
+ * Sections 1 to 6 never touch the page, so they can be tested alone.
+ * Players are numbered by seat. Seats are shuffled when a game starts and
+ * stay put for every hand of that game. Play goes round in seat order.
+ * ===================================================================== */
+
+/* ---------- 1. RULES ---------- */
+
+const RULES = Object.freeze({
+  handSize: 5,
+  minPlayers: 2,
+  maxPlayers: 6,                  // up to three people and up to three computer players
+  maxPeople: 3,
+  dealtWinAnytime: 50,            // a dealt hand of this total wins immediately
+  dealtWinOnTurn: 49,             // a dealt hand of this total wins when its owner's first turn comes
+  dealt50Pays: 'double',          // a dealt 50 always wins, and pays the double amount
+  dealt49Pays: 'single',          // a dealt 49 pays the tonk amount, and only if its owner's turn comes
+  spreadsForDouble: 2,            // going out having laid this many spreads of your own is a double tonk
+  caughtPays: 'double',           // what a caught dropper pays each player who caught them
+  hitHoldsOwner: true,            // being hit on stops you dropping on your next turn
+  defaultStakes: { single: 2, double: 4 },
+  maxStake: 50,
+});
+
+const YOU = 0;
+
+/* ---------- 2. CARDS ---------- */
+
+// A card is an integer 0..51. rank 1 = ace ... 13 = king; suit 0..3.
+const RANK_LABELS = [null, 'A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
+const RANK_WORDS = [null, 'ace', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'jack', 'queen', 'king'];
+const SUIT_SYMBOLS = ['♠', '♥', '♦', '♣'];
+const SUIT_WORDS = ['spades', 'hearts', 'diamonds', 'clubs'];
+
+function rankOf(card) { return card % 13 + 1; }
+function suitOf(card) { return Math.floor(card / 13); }
+function valueOf(card) { return Math.min(rankOf(card), 10); }
+function isRedSuit(card) { return suitOf(card) === 1 || suitOf(card) === 2; }
+function cardLabel(card) { return RANK_LABELS[rankOf(card)] + SUIT_SYMBOLS[suitOf(card)]; }
+function cardWords(card) { return RANK_WORDS[rankOf(card)] + ' of ' + SUIT_WORDS[suitOf(card)]; }
+function handTotal(hand) { return hand.reduce((sum, card) => sum + valueOf(card), 0); }
+function byRank(a, b) { return rankOf(a) - rankOf(b) || suitOf(a) - suitOf(b); }
+
+function shuffledDeck() {
+  const deck = Array.from({ length: 52 }, (_, i) => i);
+  for (let i = deck.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [deck[i], deck[j]] = [deck[j], deck[i]];
+  }
+  return deck;
+}
+
+/* ---------- 3. SPREADS ---------- */
+
+function isSet(cards) {
+  return (cards.length === 3 || cards.length === 4) && cards.every((card) => rankOf(card) === rankOf(cards[0]));
+}
+
+/** Three or more in a row in one suit. Aces are low only: A-2-3 is a run, Q-K-A is not. */
+function isRun(cards) {
+  if (cards.length < 3 || !cards.every((card) => suitOf(card) === suitOf(cards[0]))) return false;
+  const ranks = cards.map(rankOf).sort((a, b) => a - b);
+  return ranks.every((rank, i) => i === 0 || rank === ranks[i - 1] + 1);
+}
+
+/** 'set', 'run', or null if the cards are not a legal spread. */
+function spreadKind(cards) {
+  if (isSet(cards)) return 'set';
+  if (isRun(cards)) return 'run';
+  return null;
+}
+
+function canHit(spread, card) {
+  if (spread.kind === 'set') return spread.cards.length < 4 && rankOf(card) === rankOf(spread.cards[0]);
+  const ranks = spread.cards.map(rankOf);
+  const sameSuit = suitOf(card) === suitOf(spread.cards[0]);
+  return sameSuit && (rankOf(card) === Math.min(...ranks) - 1 || rankOf(card) === Math.max(...ranks) + 1);
+}
+
+/* ---------- 4. ENGINE ---------- */
+
+const PHASE = Object.freeze({ START: 'start', PLAY: 'play', OVER: 'over' });
+
+function createPlayer() {
+  return { hand: [], held: false, turnsTaken: 0, spreadsLaid: 0 };
+}
+
+function playerCount(state) { return state.players.length; }
+function nextSeat(state, seat) { return (seat + 1) % playerCount(state); }
+function totals(state) { return state.players.map((player) => handTotal(player.hand)); }
+/** Every seat except `seat`, in playing order starting from the one after it. */
+function othersFrom(state, seat) {
+  const seats = [];
+  for (let s = nextSeat(state, seat); s !== seat; s = nextSeat(state, s)) seats.push(s);
+  return seats;
+}
+
+/**
+ * Deals a new hand to `count` players. `firstPlayer` has the front: they are
+ * dealt to first and take the first turn. The hand may already be over when
+ * this returns (a dealt 50 or 49).
+ */
+function dealHand(firstPlayer, stakes, count = 2) {
+  const deck = shuffledDeck();
+  const state = {
+    stakes: { ...stakes },
+    deck,
+    discard: [],                   // top card is the last one
+    discardLog: [],                // every card ever put on the pile: { seat (null = turned up at the deal), card, takenBy }
+    players: Array.from({ length: count }, createPlayer),
+    spreads: [],                   // { owner, kind, cards }
+    front: firstPlayer,
+    turn: firstPlayer,
+    phase: PHASE.START,
+    lastDrawn: null,               // the card the current player just picked up, if any
+    result: null,                  // set when the hand is over
+    events: [],                    // what happened, oldest first: { player, type, ... }
+  };
+  for (let i = 0; i < RULES.handSize; i++) {
+    for (let k = 0; k < count; k++) state.players[(firstPlayer + k) % count].hand.push(deck.pop());
+  }
+  state.discard.push(deck.pop());
+  state.discardLog.push({ seat: null, card: state.discard[0], takenBy: null });
+
+  if (!checkDealtFifty(state)) beginTurn(state);
+  return state;
+}
+
+function note(state, player, type, details = {}) {
+  state.events.push({ player, type, ...details });
+}
+
+/*
+ * How a hand ends. The result always has:
+ *   reason   - why it ended ('split' when tied players share the pot, 'tie' when nobody pays)
+ *   winners  - seats that were paid (empty for a tie)
+ *   frontTo  - who has the front next hand, or null to leave it where it is
+ *   amount   - the size of each single payment
+ *   deltas   - each seat's gain or loss; always sums to zero
+ *   totals   - each seat's hand total at the end
+ */
+function endHand(state, reason, winners, frontTo, amount, deltas, extra = {}) {
+  state.phase = PHASE.OVER;
+  state.result = { reason, winners, frontTo, amount, deltas, totals: totals(state), ...extra };
+}
+
+/** One winner, paid the named stake by every other player. */
+function finishWithWinner(state, winner, stake, reason) {
+  const amount = state.stakes[stake];
+  const deltas = state.players.map((_, seat) => (seat === winner ? amount * (playerCount(state) - 1) : -amount));
+  endHand(state, reason, [winner], winner, amount, deltas);
+}
+
+/**
+ * Several players tie for the win (two dealt 50s, or equal lowest hands when the deck runs out).
+ * Heads up, or if everyone at the table is tied, nobody pays. Otherwise the tied players split the pot:
+ * every other player pays the named stake, and the tied players share it equally. `cause` says what was tied.
+ */
+function finishTied(state, tiedSeats, stake, cause) {
+  const losers = state.players.map((_, seat) => seat).filter((seat) => !tiedSeats.includes(seat));
+  if (losers.length === 0) {
+    endHand(state, 'tie', [], null, 0, state.players.map(() => 0), { tied: tiedSeats, cause });
+    return;
+  }
+  const amount = state.stakes[stake];
+  const share = amount * losers.length / tiedSeats.length;
+  const deltas = state.players.map((_, seat) => (tiedSeats.includes(seat) ? share : -amount));
+  // The front goes to whichever tied player comes first in playing order, starting from the current front.
+  const order = [state.front, ...othersFrom(state, state.front)];
+  const frontTo = order.find((seat) => tiedSeats.includes(seat));
+  endHand(state, 'split', tiedSeats, frontTo, amount, deltas, { tied: tiedSeats, cause });
+}
+
+/** A dropper who was not lowest pays the caught stake to each player who is equal or lower. */
+function finishCaught(state, dropper, catchers) {
+  const amount = state.stakes[RULES.caughtPays];
+  const deltas = state.players.map(() => 0);
+  for (const seat of catchers) { deltas[seat] += amount; deltas[dropper] -= amount; }
+  const all = totals(state);
+  const lowest = [...catchers].sort((a, b) => all[a] - all[b])[0];   // catchers are in playing order, so ties go to the next to play
+  endHand(state, 'caught', catchers, lowest, amount, deltas, { dropper });
+}
+
+function checkDealtFifty(state) {
+  const all = totals(state);
+  const fifties = state.players.map((_, seat) => seat).filter((seat) => all[seat] === RULES.dealtWinAnytime);
+  if (fifties.length === 0) return false;
+  if (fifties.length === 1) finishWithWinner(state, fifties[0], RULES.dealt50Pays, 'dealt50');
+  else finishTied(state, fifties, RULES.dealt50Pays, 'dealt50');
+  return true;
+}
+
+function finishByCount(state, reason) {
+  const all = totals(state);
+  const low = Math.min(...all);
+  const lowest = state.players.map((_, seat) => seat).filter((seat) => all[seat] === low);
+  if (lowest.length === 1) finishWithWinner(state, lowest[0], 'single', reason);
+  else finishTied(state, lowest, 'single', reason);
+}
+
+function beginTurn(state) {
+  const player = state.players[state.turn];
+  state.lastDrawn = null;
+  if (player.turnsTaken === 0 && handTotal(player.hand) === RULES.dealtWinOnTurn) {
+    finishWithWinner(state, state.turn, RULES.dealt49Pays, 'dealt49');
+    return;
+  }
+  if (state.deck.length === 0) { finishByCount(state, 'deckOut'); return; }
+  state.phase = PHASE.START;
+}
+
+function endTurn(state) {
+  const player = state.players[state.turn];
+  player.held = false;             // a hold lasts for one turn
+  player.turnsTaken += 1;
+  state.turn = nextSeat(state, state.turn);
+  beginTurn(state);
+}
+
+function goOut(state) {
+  const player = state.players[state.turn];
+  const isDouble = player.spreadsLaid >= RULES.spreadsForDouble;
+  finishWithWinner(state, state.turn, isDouble ? 'double' : 'single', isDouble ? 'doubleTonk' : 'tonk');
+}
+
+function ok() { return { ok: true }; }
+function refuse(error) { return { ok: false, error }; }
+
+function removeFromHand(player, card) {
+  player.hand.splice(player.hand.indexOf(card), 1);
+}
+
+/* Every action below returns { ok: true } or { ok: false, error }. An illegal action changes nothing. */
+
+function drop(state) {
+  if (state.phase !== PHASE.START) return refuse('You can only drop at the start of your turn, before drawing.');
+  const me = state.turn;
+  if (state.players[me].held) return refuse('You were hit on, so you cannot drop this turn.');
+  const all = totals(state);
+  note(state, me, 'drop', { total: all[me] });
+  const catchers = othersFrom(state, me).filter((seat) => all[seat] <= all[me]);
+  if (catchers.length === 0) finishWithWinner(state, me, 'single', 'drop');
+  else finishCaught(state, me, catchers);
+  return ok();
+}
+
+function drawFromDeck(state) {
+  if (state.phase !== PHASE.START) return refuse('You have already drawn this turn.');
+  const card = state.deck.pop();
+  state.players[state.turn].hand.push(card);
+  state.lastDrawn = card;
+  state.phase = PHASE.PLAY;
+  note(state, state.turn, 'drawDeck');
+  return ok();
+}
+
+function takeDiscard(state) {
+  if (state.phase !== PHASE.START) return refuse('You have already drawn this turn.');
+  if (state.discard.length === 0) return refuse('The discard pile is empty.');
+  const card = state.discard.pop();
+  const entry = state.discardLog.filter((logged) => logged.card === card && logged.takenBy === null).pop();
+  if (entry) entry.takenBy = state.turn;
+  state.players[state.turn].hand.push(card);
+  state.lastDrawn = card;
+  state.phase = PHASE.PLAY;
+  note(state, state.turn, 'takeDiscard', { card });
+  return ok();
+}
+
+function laySpread(state, cards) {
+  if (state.phase !== PHASE.PLAY) return refuse('Draw a card first.');
+  const player = state.players[state.turn];
+  if (new Set(cards).size !== cards.length) return refuse('The same card cannot be used twice.');
+  if (!cards.every((card) => player.hand.includes(card))) return refuse('Those cards are not all in your hand.');
+  const kind = spreadKind(cards);
+  if (!kind) return refuse('That is not a spread. You need three or four of a kind, or three or more in a row in one suit.');
+  for (const card of cards) removeFromHand(player, card);
+  state.spreads.push({ owner: state.turn, kind, cards: [...cards].sort(byRank) });
+  player.spreadsLaid += 1;
+  note(state, state.turn, 'spread', { cards: [...cards].sort(byRank) });
+  if (player.hand.length === 0) goOut(state);
+  return ok();
+}
+
+function hit(state, card, spreadIndex) {
+  if (state.phase !== PHASE.PLAY) return refuse('Draw a card first.');
+  const player = state.players[state.turn];
+  const spread = state.spreads[spreadIndex];
+  if (!player.hand.includes(card) || !spread) return refuse('Pick one card from your hand and a spread on the table.');
+  if (!canHit(spread, card)) return refuse('That card does not fit that spread.');
+  removeFromHand(player, card);
+  spread.cards.push(card);
+  spread.cards.sort(byRank);
+  const onAnother = spread.owner !== state.turn;
+  if (onAnother && RULES.hitHoldsOwner) state.players[spread.owner].held = true;
+  note(state, state.turn, 'hit', { card, owner: spread.owner });
+  if (player.hand.length === 0) goOut(state);
+  return ok();
+}
+
+function discardCard(state, card) {
+  if (state.phase !== PHASE.PLAY) return refuse('Draw a card first.');
+  const player = state.players[state.turn];
+  if (!player.hand.includes(card)) return refuse('That card is not in your hand.');
+  removeFromHand(player, card);
+  state.discard.push(card);
+  state.discardLog.push({ seat: state.turn, card, takenBy: null });
+  note(state, state.turn, 'discard', { card });
+  if (player.hand.length === 0) goOut(state);
+  else endTurn(state);
+  return ok();
+}
+
+/* ---------- 5. OPPONENT ---------- */
+
+/*
+ * The three skill levels differ in how much of the table they read, not in
+ * how careless they are. None of them can see another player's hand: they
+ * work only from what a person at the table could see and remember.
+ */
+const SKILLS = Object.freeze({
+  // Sensible but reads nothing: waits for a truly low hand before dropping.
+  poor:   { label: 'poor',   dropStyle: 'fixed',  tracksCards: false, avoidsFeeding: false, takesLowCards: false, hurriesLate: false, readsPlayers: false },
+  // Remembers every card that has been shown, and drops on a fair total unless someone is down to a few cards.
+  good:   { label: 'good',   dropStyle: 'counts', tracksCards: true,  avoidsFeeding: true,  takesLowCards: true,  hurriesLate: false, readsPlayers: false },
+  // Works out the odds of every drop, reading each player's pickups, discards and failure to drop.
+  strong: { label: 'strong', dropStyle: 'odds',   tracksCards: true,  avoidsFeeding: true,  takesLowCards: true,  hurriesLate: true,  readsPlayers: true },
+});
+
+const OPPONENT_PLAY = Object.freeze({
+  fixedDropAtOrBelow: { 2: 9, 3: 7, 4: 6, 5: 5, 6: 5 },   // the 'fixed' drop style, by number of players
+  countsDropAtOrBelow: { 2: 15, 3: 13, 4: 11, 5: 10, 6: 9 },   // the 'counts' drop style, when every other player still has a full hand
+  countsPointsPerCard: 2.5,       // 'counts': against a player with few cards left, drop only at or below this many points per card they hold
+  partnerWeight: 4,               // 'poor' discards: points of value one partner card in hand is worth
+  outWeight: 2.5,                 // card trackers: points of value one live card that would complete a spread is worth
+  lateTurnDiscount: 0.2,          // 'hurriesLate': how much of outWeight is given up per turn already played
+  feedPenalty: 6,                 // points added to keeping a card the next player is known to want
+  lowCardValue: 3,                // 'takesLowCards': picks up a discard this low...
+  lowCardGain: 5,                 // ...if it is at least this much lower than the highest card in hand
+  simulations: 200,               // sampled deals behind each 'odds' drop decision
+  dropEdge: 0.75,                 // 'odds': drop when the expected gain beats this many single stakes
+  partnerGuess: 0.8,              // 'readsPlayers': chance a picked-up card was taken to go with a partner
+  looseCardDoubt: 0.1,            // 'readsPlayers': weight for a guess holding a card they would have thrown before their last discard
+  lowHandDoubt: 0.15,             // 'readsPlayers': weight for a guess so low that player would already have dropped
+  // 'readsPlayers' knows the table: roughly the highest total each kind of player drops with, by number of players.
+  oddsPlayersDropAround: { 2: 23, 3: 20, 4: 18, 5: 16, 6: 15 },
+  unknownPlayerDropsAround: 10,   // starting guess for you, until you have been seen to drop with more
+});
+
+/**
+ * The highest total `seat` would be expected to drop with, as a strong
+ * player who knows the table would judge it. Uses state.table when the
+ * match has provided it: { skills: [skill name or null per seat], dropSeen: [highest total each seat has dropped with] }.
+ */
+function expectedDropLimit(state, seat) {
+  const play = OPPONENT_PLAY;
+  const count = playerCount(state);
+  const skillName = state.table ? state.table.skills[seat] : undefined;
+  if (skillName && SKILLS[skillName].dropStyle === 'fixed') return play.fixedDropAtOrBelow[count];
+  if (skillName && SKILLS[skillName].dropStyle === 'counts') return play.countsDropAtOrBelow[count];
+  if (skillName) return play.oddsPlayersDropAround[count];
+  const seen = state.table ? state.table.dropSeen[seat] : 0;
+  return Math.max(play.unknownPlayerDropsAround, seen || 0);
+}
+
+/** Every spread that could be made from these cards. */
+function possibleSpreads(hand) {
+  const found = [];
+  for (let rank = 1; rank <= 13; rank++) {
+    const same = hand.filter((card) => rankOf(card) === rank);
+    if (same.length >= 3) found.push(same);
+  }
+  for (let suit = 0; suit < 4; suit++) {
+    const suited = hand.filter((card) => suitOf(card) === suit).sort(byRank);
+    for (let from = 0; from < suited.length; from++) {
+      for (let to = from + 3; to <= suited.length; to++) {
+        const slice = suited.slice(from, to);
+        if (isRun(slice)) found.push(slice);
+      }
+    }
+  }
+  return found;
+}
+
+/** The set of non-overlapping spreads that removes the most points from the hand. */
+function bestSpreads(hand) {
+  const options = possibleSpreads(hand);
+  let best = { spreads: [], points: 0 };
+  (function choose(from, chosen, used, points) {
+    if (points > best.points) best = { spreads: [...chosen], points };
+    for (let i = from; i < options.length; i++) {
+      if (options[i].some((card) => used.has(card))) continue;
+      options[i].forEach((card) => used.add(card));
+      choose(i + 1, [...chosen, options[i]], used, points + handTotal(options[i]));
+      options[i].forEach((card) => used.delete(card));
+    }
+  })(0, [], new Set(), 0);
+  return best.spreads;
+}
+
+function findHit(state, hand) {
+  for (const card of [...hand].sort((a, b) => valueOf(b) - valueOf(a))) {
+    const spreadIndex = state.spreads.findIndex((spread) => canHit(spread, card));
+    if (spreadIndex !== -1) return { card, spreadIndex };
+  }
+  return null;
+}
+
+/** Would picking this card up let the hand spread it or hit with it straight away? */
+function cardIsUsable(state, hand, card) {
+  const withCard = [...hand, card];
+  return possibleSpreads(withCard).some((spread) => spread.includes(card)) ||
+         state.spreads.some((spread) => canHit(spread, card));
+}
+
+/** Two cards that could end up in the same spread: same rank, or same suit within two ranks. */
+function arePartners(a, b) {
+  return a !== b && (rankOf(a) === rankOf(b) || (suitOf(a) === suitOf(b) && Math.abs(rankOf(a) - rankOf(b)) <= 2));
+}
+
+function partnersInHand(hand, card) {
+  return hand.filter((otherCard) => arePartners(card, otherCard)).length;
+}
+
+/**
+ * What one seat can know without seeing anyone's hand:
+ *   heldBy[seat] - cards that seat was seen to pick up from the pile and has not let go of since
+ *   unseen       - every card whose whereabouts this seat cannot know (the deck and the rest of the other hands)
+ */
+function publicKnowledge(state, seat) {
+  const onTable = new Set(state.spreads.flatMap((spread) => spread.cards));
+  const inPile = new Set(state.discard);
+  const heldBy = state.players.map(() => []);
+  state.discardLog.forEach((entry, index) => {
+    if (entry.takenBy === null || entry.takenBy === seat) return;
+    const discardedAgain = state.discardLog.some((later, laterIndex) => laterIndex > index && later.card === entry.card);
+    if (!onTable.has(entry.card) && !discardedAgain) heldBy[entry.takenBy].push(entry.card);
+  });
+  const known = new Set([...state.players[seat].hand, ...onTable, ...inPile, ...heldBy.flat()]);
+  const unseen = [];
+  for (let card = 0; card < 52; card++) if (!known.has(card)) unseen.push(card);
+  return { unseen, heldBy };
+}
+
+/** How many cards that could still turn up would complete a spread using `card` and the rest of the hand. */
+function liveOuts(hand, card, unseen) {
+  return unseen.filter((drawn) =>
+    possibleSpreads([...hand, drawn]).some((spread) => spread.includes(card) && spread.includes(drawn))).length;
+}
+
+function highestCard(hand) {
+  return [...hand].sort((a, b) => valueOf(b) - valueOf(a))[0];
+}
+
+function chooseDiscard(state, seat, skill) {
+  const hand = state.players[seat].hand;
+  const play = OPPONENT_PLAY;
+  if (!skill.tracksCards) {
+    const score = (card) => valueOf(card) - play.partnerWeight * partnersInHand(hand, card);
+    return [...hand].sort((a, b) => score(b) - score(a) || valueOf(b) - valueOf(a))[0];
+  }
+  const { unseen, heldBy } = publicKnowledge(state, seat);
+  const nextUp = nextSeat(state, seat);
+  const turns = state.players[seat].turnsTaken;
+  const outWeight = play.outWeight * (skill.hurriesLate ? Math.max(0.2, 1 - play.lateTurnDiscount * turns) : 1);
+  const score = (card) => {
+    const feeds = skill.avoidsFeeding && heldBy[nextUp].some((held) => arePartners(card, held));
+    return valueOf(card) - outWeight * liveOuts(hand, card, unseen) - (feeds ? play.feedPenalty : 0);
+  };
+  return [...hand].sort((a, b) => score(b) - score(a) || valueOf(b) - valueOf(a))[0];
+}
+
+/* --- the 'odds' drop style: guess what the others hold, many times over --- */
+
+function drawRandom(pool) {
+  const index = Math.floor(Math.random() * pool.length);
+  const card = pool[index];
+  pool[index] = pool[pool.length - 1];
+  pool.pop();
+  return card;
+}
+
+/** One guess at another player's hand, and how believable that guess is (1 = fully, less = doubtful). */
+function guessHand(state, seat, pool, held, skill) {
+  const play = OPPONENT_PLAY;
+  const size = state.players[seat].hand.length;
+  const hand = held.slice(0, size);
+
+  if (skill.readsPlayers) {
+    // A card taken from the pile was probably taken to go with something.
+    for (const card of held) {
+      if (hand.length >= size || hand.some((other) => arePartners(card, other)) || Math.random() > play.partnerGuess) continue;
+      const partnerIndex = pool.findIndex((candidate) => arePartners(card, candidate));
+      if (partnerIndex !== -1) hand.push(pool.splice(partnerIndex, 1)[0]);
+    }
+  }
+  while (hand.length < size && pool.length > 0) hand.push(drawRandom(pool));
+
+  let belief = 1;
+  if (skill.readsPlayers) {
+    // A discard says something about what was kept. A person throws their highest loose card, so a
+    // loose card higher than their last discard is unlikely (anything higher is being held for a spread).
+    // The computer players are known to let a high pair go before a low loose card, so for them the
+    // test is each card's worth after allowing for its partners.
+    const lastDiscard = state.discardLog.filter((entry) => entry.seat === seat).pop();
+    if (lastDiscard) {
+      const limit = valueOf(lastDiscard.card);
+      const isComputer = Boolean(state.table && state.table.skills[seat]);
+      const wouldHaveGoneFirst = (card) => {
+        const partners = partnersInHand(hand, card);
+        return isComputer ? valueOf(card) - play.partnerWeight * partners > limit : valueOf(card) > limit && partners === 0;
+      };
+      if (hand.some(wouldHaveGoneFirst)) belief *= play.looseCardDoubt;
+    }
+    // They have had a turn and did not drop, so a hand they would have dropped with is unlikely.
+    // That choice was made before their last draw and discard, so judge the hand as it probably stood then:
+    // with the discard still in it and without one typical card drawn since.
+    if (state.players[seat].turnsTaken > 0 && lastDiscard && hand.length > 0) {
+      const totalBefore = handTotal(hand) + valueOf(lastDiscard.card) - handTotal(hand) / hand.length;
+      if (totalBefore <= expectedDropLimit(state, seat)) belief *= play.lowHandDoubt;
+    }
+  }
+  return { hand, belief };
+}
+
+/** The average number of chips dropping right now would win (or lose, if negative), judged from public information. */
+function expectedDropGain(state, seat, skill) {
+  const { unseen, heldBy } = publicKnowledge(state, seat);
+  const mine = handTotal(state.players[seat].hand);
+  const others = othersFrom(state, seat);
+  const winPays = state.stakes.single * others.length;
+  const caughtPays = state.stakes[RULES.caughtPays];
+  let weighted = 0, totalBelief = 0;
+  for (let i = 0; i < OPPONENT_PLAY.simulations; i++) {
+    const pool = unseen.slice();
+    let belief = 1, catchers = 0;
+    for (const other of others) {
+      const guess = guessHand(state, other, pool, heldBy[other], skill);
+      belief *= guess.belief;
+      if (handTotal(guess.hand) <= mine) catchers += 1;
+    }
+    weighted += belief * (catchers === 0 ? winPays : -caughtPays * catchers);
+    totalBelief += belief;
+  }
+  return totalBelief > 0 ? weighted / totalBelief : -Infinity;
+}
+
+function wantsToDrop(state, seat, skill) {
+  const play = OPPONENT_PLAY;
+  const me = state.players[seat];
+  if (me.held) return false;
+  const total = handTotal(me.hand);
+  if (skill.dropStyle === 'fixed') return total <= play.fixedDropAtOrBelow[playerCount(state)];
+  if (skill.dropStyle === 'counts') {
+    // A player who has laid cards down holds fewer points, so be warier of them.
+    const fewestCards = Math.min(...othersFrom(state, seat).map((other) => state.players[other].hand.length));
+    const limit = fewestCards < RULES.handSize ? fewestCards * play.countsPointsPerCard : play.countsDropAtOrBelow[playerCount(state)];
+    return total <= Math.min(limit, play.countsDropAtOrBelow[playerCount(state)]);
+  }
+  return expectedDropGain(state, seat, skill) > play.dropEdge * state.stakes.single;
+}
+
+function wantsTopDiscard(state, seat, skill) {
+  const hand = state.players[seat].hand;
+  const top = state.discard[state.discard.length - 1];
+  if (top === undefined) return false;
+  if (cardIsUsable(state, hand, top)) return true;
+  if (!skill.takesLowCards) return false;
+  return valueOf(top) <= OPPONENT_PLAY.lowCardValue && valueOf(highestCard(hand)) - valueOf(top) >= OPPONENT_PLAY.lowCardGain;
+}
+
+/** A computer player's next single action, as { type, ... }, for whoever's turn it is. `skillName` is a key of SKILLS. */
+function chooseOpponentAction(state, skillName = 'poor') {
+  const skill = SKILLS[skillName];
+  const seat = state.turn;
+  const me = state.players[seat];
+  if (state.phase === PHASE.START) {
+    if (wantsToDrop(state, seat, skill)) return { type: 'drop' };
+    return { type: wantsTopDiscard(state, seat, skill) ? 'takeDiscard' : 'drawDeck' };
+  }
+  const spreads = bestSpreads(me.hand);
+  if (spreads.length > 0) return { type: 'spread', cards: spreads[0] };
+  const hitChoice = findHit(state, me.hand);
+  if (hitChoice) return { type: 'hit', ...hitChoice };
+  return { type: 'discard', card: chooseDiscard(state, seat, skill) };
+}
+
+function applyAction(state, action) {
+  switch (action.type) {
+    case 'drop': return drop(state);
+    case 'drawDeck': return drawFromDeck(state);
+    case 'takeDiscard': return takeDiscard(state);
+    case 'spread': return laySpread(state, action.cards);
+    case 'hit': return hit(state, action.card, action.spreadIndex);
+    case 'discard': return discardCard(state, action.card);
+    default: return refuse('Unknown action.');
+  }
+}
+
+/* ---------- 6. MATCH ---------- */
+
+// The computer players you can invite. Seats are always in this order after you.
+const ROSTER = Object.freeze([
+  { id: 'ruby', name: 'Ruby', skill: 'poor' },
+  { id: 'hank', name: 'Hank', skill: 'good' },
+  { id: 'pearl', name: 'Pearl', skill: 'strong' },
+]);
+
+/**
+ * Every player draws a card; the lowest rank gets the front (aces are low).
+ * Players tied for lowest draw again among themselves until one is lowest.
+ * Returns { rounds: [[{ seat, card }, ...], ...], winner }.
+ */
+function drawForFront(count) {
+  let deck = shuffledDeck();
+  let contenders = Array.from({ length: count }, (_, seat) => seat);
+  const rounds = [];
+  for (;;) {
+    if (deck.length < contenders.length) deck = shuffledDeck();
+    const round = contenders.map((seat) => ({ seat, card: deck.pop() }));
+    rounds.push(round);
+    const lowest = Math.min(...round.map((draw) => rankOf(draw.card)));
+    contenders = round.filter((draw) => rankOf(draw.card) === lowest).map((draw) => draw.seat);
+    if (contenders.length === 1) return { rounds, winner: contenders[0] };
+  }
+}
+
+/**
+ * A new game: the named people (one to three, sharing the device) and the
+ * chosen computer players (ids from ROSTER), seated in a random order that
+ * lasts for the whole game. Fresh balances, and a draw to decide who has
+ * the front. No hand is dealt yet.
+ */
+function createMatch(opponentIds = ['ruby'], stakes = RULES.defaultStakes, peopleNames = ['You']) {
+  const opponents = ROSTER.filter((entry) => opponentIds.includes(entry.id));
+  const seats = [
+    ...peopleNames.map((name) => ({ name, skill: null, human: true })),
+    ...opponents.map((entry) => ({ name: entry.name, skill: entry.skill, human: false, id: entry.id })),
+  ];
+  for (let i = seats.length - 1; i > 0; i--) {   // shuffle who sits where
+    const j = Math.floor(Math.random() * (i + 1));
+    [seats[i], seats[j]] = [seats[j], seats[i]];
+  }
+  const frontDraw = drawForFront(seats.length);
+  return {
+    seats,                         // in playing order: people (human: true, skill: null) and computer players with a skill
+    playerCount: seats.length,
+    stakes: { ...stakes },
+    balances: seats.map(() => 0),
+    dropSeen: seats.map(() => 0),  // the highest total each seat has dropped with this game
+    handsPlayed: 0,
+    frontDraw,                     // how the front was decided at the start of this game
+    front: frontDraw.winner,       // who goes first in the next hand
+    hand: null,                    // the current hand's engine state, once one is dealt
+    settled: false,                // the current hand's result has been paid
+  };
+}
+
+function startHand(match) {
+  match.hand = dealHand(match.front, match.stakes, match.playerCount);
+  // What a strong player knows about the table: who plays how, and how high each seat has been seen to drop.
+  match.hand.table = { skills: match.seats.map((seat) => seat.skill), dropSeen: match.dropSeen };
+  match.settled = false;
+  settleIfOver(match);
+}
+
+/** Pays the result of a finished hand, once, and moves the front to its winner. */
+function settleIfOver(match) {
+  const result = match.hand.result;
+  if (!result || match.settled) return;
+  match.settled = true;
+  match.handsPlayed += 1;
+  result.deltas.forEach((delta, seat) => { match.balances[seat] += delta; });
+  for (const event of match.hand.events) {
+    if (event.type === 'drop') match.dropSeen[event.player] = Math.max(match.dropSeen[event.player], event.total);
+  }
+  if (result.frontTo !== null) match.front = result.frontTo;   // after a tie the front stays where it was
+}
+
+function changeStake(match, which, delta) {
+  const stakes = match.stakes;
+  stakes[which] = Math.max(1, Math.min(RULES.maxStake, stakes[which] + delta));
+  if (stakes.double < stakes.single) {          // the double can never pay less than the single
+    if (which === 'single') stakes.double = stakes.single; else stakes.single = stakes.double;
+  }
+}
+
+/* ---------- 7. UI ---------- */
+
+function startUi() {
+  const $ = (id) => document.getElementById(id);
+  const OPPONENT_STEP_MS = 800;
+  const DISCARDS_SHOWN = 1;       // how many of each player's most recent discards stay visible
+
+  let match = createMatch(['ruby']);
+  let NAMES = [];                 // seat number -> name, for the current game
+  let solo = true;                // one person at the device: the game calls them "You" and always shows their hand
+  let revealed = null;            // pass and play: the seat whose hand is on screen right now, if any
+  let setupMessage = null;        // shown beside the player checkboxes
+  const selected = new Set();     // cards picked in the hand on screen
+  const log = [];                 // this hand's moves, newest first
+  let message = null;             // a refusal to show in place of the usual prompt
+  let generation = 0;             // bumped on every new hand or game, so a stale computer-player timer does nothing
+
+  // Online play. role is 'local' (this device only), 'host' (this browser runs the game for everyone)
+  // or 'client' (joined someone else's table and shows what the host sends).
+  const net = {
+    role: 'local',
+    peer: null,
+    code: '',
+    myName: '',
+    mySeat: null,                 // this device's seat in an online game
+    started: false,               // the host has started a game at this table
+    guests: [],                   // host only: { conn, name, seat } for everyone who joined
+    hostConn: null,               // client only: the connection to the host
+    lobby: [],                    // names at the table, for display
+    status: '',
+  };
+  const online = () => net.role !== 'local';
+
+  function adoptMatch() {
+    NAMES = match.seats.map((seat) => seat.name);
+    solo = !online() && match.seats.filter((seat) => seat.human).length === 1;
+    if (online() && net.mySeat !== null && net.mySeat >= 0) NAMES[net.mySeat] = 'You';   // each device calls its own player "You"
+    revealed = null;
+  }
+  adoptMatch();
+
+  const isHuman = (seat) => match.seats[seat].human;
+  // Who is addressed as "you": the one person at a local table, or this device's player online.
+  const isYou = (seat) => (online() ? seat === net.mySeat : solo && isHuman(seat));
+  const chips = (x) => String(Math.round(x * 100) / 100);          // a split pot can leave fractions of a chip
+  const signed = (x) => (x > 0 ? '+' : '') + chips(x);
+  const was = (seat) => (isYou(seat) ? 'were' : 'was');
+  const whose = (seat) => (isYou(seat) ? 'your' : NAMES[seat] + '\u2019s');
+  const listNames = (seats) => seats.map((seat) => (isYou(seat) ? 'you' : NAMES[seat])).join(' and ');
+  const capital = (text) => text.charAt(0).toUpperCase() + text.slice(1);
+
+  function handOver() { return match.hand !== null && match.hand.phase === PHASE.OVER; }
+  function betweenHands() { return match.hand === null || handOver(); }
+
+  /**
+   * The seat whose hand is face up on screen, or null if every hand is hidden.
+   * A lone person always sees their own. In pass and play a hand shows only
+   * on its owner's turn, after they have tapped to reveal it.
+   */
+  function viewerSeat(state) {
+    if (online()) return net.mySeat;                 // online, your own hand is always on your own screen
+    if (solo) return match.seats.findIndex((seat) => seat.human);
+    if (state.phase === PHASE.OVER) return null;
+    return revealed === state.turn && isHuman(state.turn) ? state.turn : null;
+  }
+  /** True when the person now holding the device may act: it is a person's turn and their hand is showing. */
+  function canAct(state) {
+    return state.phase !== PHASE.OVER && isHuman(state.turn) && viewerSeat(state) === state.turn;
+  }
+  function selectedCards() { return [...selected]; }
+
+  /* --- words for moves and results --- */
+
+  /** A move as a phrase that reads after a name: "drew from the deck", "discarded the K\u2666". */
+  function movePhrase(event) {
+    switch (event.type) {
+      case 'drawDeck': return 'drew from the deck';
+      case 'takeDiscard': return 'took the ' + cardLabel(event.card) + ' from the discard pile';
+      case 'spread': return 'laid down ' + event.cards.map(cardLabel).join(' ');
+      case 'hit': {
+        const target = event.owner === event.player ? (isYou(event.player) ? 'your own' : 'their own') : whose(event.owner);
+        return 'hit ' + target + ' spread with the ' + cardLabel(event.card);
+      }
+      case 'discard': return 'discarded the ' + cardLabel(event.card);
+      case 'drop': return 'dropped with ' + event.total;
+      default: return '';
+    }
+  }
+
+  function logLine(event) {
+    let line = NAMES[event.player] + ' ' + movePhrase(event) + '.';
+    if (event.type === 'hit' && event.owner !== event.player) {
+      line += ' ' + (isYou(event.owner) ? 'You are' : NAMES[event.owner] + ' is') + ' held.';
+    }
+    return line;
+  }
+
+  function rebuildLog() {
+    log.length = 0;
+    for (const event of match.hand.events) log.unshift(logLine(event));
+    if (handOver()) log.unshift(describeResult(match.hand.result));
+  }
+
+  /** Everything a player did on their most recent turn, starting from how they drew. */
+  function lastTurnLine(state, seat) {
+    const events = state.events;
+    const startsTurn = (event) => event.type === 'drawDeck' || event.type === 'takeDiscard' || event.type === 'drop';
+    let start = -1;
+    for (let i = events.length - 1; i >= 0; i--) {
+      if (events[i].player === seat && startsTurn(events[i])) { start = i; break; }
+    }
+    if (start === -1) return 'Has not played yet this hand.';
+    const phrases = [];
+    for (let i = start; i < events.length && events[i].player === seat; i++) {
+      const phrase = movePhrase(events[i]);
+      phrases.push(startsTurn(events[i]) ? '<b>' + phrase + '</b>' : phrase);   // how they drew stands out
+    }
+    const playing = state.phase !== PHASE.OVER && state.turn === seat;
+    return (playing ? 'This turn: ' : 'Last turn: ') + phrases.join(', ') + '.';
+  }
+
+  function describeResult(result) {
+    const count = match.playerCount;
+    const winner = result.winners[0];
+    const pays = (amount) => (count === 2 ? 'It pays ' + amount + '.' : 'Each other player pays ' + amount + '.');
+    switch (result.reason) {
+      case 'tie': return 'A tie between ' + listNames(result.tied) + ' at ' + result.totals[result.tied[0]] + '. Nobody pays.';
+      case 'split': {
+        const names = capital(listNames(result.tied)), total = result.totals[result.tied[0]];
+        const what = result.cause === 'dealt50' ? names + ' were all dealt 50' : 'The deck ran out. ' + names + ' tied for the lowest hand with ' + total;
+        return what + ' and split the pot. Each other player pays ' + result.amount + '.';
+      }
+      case 'dealt50': return NAMES[winner] + ' ' + was(winner) + ' dealt 50. ' + pays(result.amount);
+      case 'dealt49': return NAMES[winner] + ' ' + was(winner) + ' dealt 49 and claimed it on the turn. ' + pays(result.amount);
+      case 'tonk': return NAMES[winner] + ' went out. Tonk. ' + pays(result.amount);
+      case 'doubleTonk': return NAMES[winner] + ' went out with two spreads. Double tonk. ' + pays(result.amount);
+      case 'drop': return NAMES[winner] + ' dropped with ' + result.totals[winner] + ', the lowest hand. ' + pays(result.amount);
+      case 'deckOut': return 'The deck ran out. ' + NAMES[winner] + ' had the lowest hand with ' + result.totals[winner] + '. ' + pays(result.amount);
+      case 'caught': {
+        const dropper = result.dropper;
+        const catchers = result.winners.map((seat) => (isYou(seat) ? 'you' : NAMES[seat]) + ' (' + result.totals[seat] + ')').join(' and ');
+        return NAMES[dropper] + ' dropped with ' + result.totals[dropper] + ' and ' + was(dropper) + ' caught by ' + catchers + '. ' +
+               NAMES[dropper] + ' ' + (isYou(dropper) ? 'pay ' : 'pays ') + result.amount + (result.winners.length > 1 ? ' to each.' : '.');
+      }
+      default: return '';
+    }
+  }
+
+  /* --- small builders --- */
+  function cardFace(card, { small = false } = {}) {
+    const span = document.createElement('span');
+    span.className = 'card' + (small ? ' small' : '') + (isRedSuit(card) ? ' red' : '');
+    span.innerHTML = '<span class="rank">' + RANK_LABELS[rankOf(card)] + '</span><span class="suit">' + SUIT_SYMBOLS[suitOf(card)] + '</span>';
+    span.setAttribute('aria-label', cardWords(card));
+    return span;
+  }
+
+  function cardBack(small = false) {
+    const span = document.createElement('span');
+    span.className = 'card back' + (small ? ' small' : '');
+    span.setAttribute('aria-label', 'face-down card');
+    return span;
+  }
+
+  function el(tag, className, text) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text !== undefined) node.textContent = text;
+    return node;
+  }
+
+  function fill(container, nodes) {
+    container.innerHTML = '';
+    nodes.forEach((node) => container.appendChild(node));
+  }
+
+  /** One seat's most recent discards this hand (DISCARDS_SHOWN of them), oldest first, as small chips. */
+  function fillDiscards(box, state, seat, label) {
+    box.innerHTML = '';
+    box.appendChild(el('span', 'lbl', label));
+    const entries = state.discardLog.filter((entry) => entry.seat === seat).slice(-DISCARDS_SHOWN);
+    if (entries.length === 0) { box.appendChild(el('span', '', 'none yet')); return; }
+    const topCard = state.discard[state.discard.length - 1];
+    for (const entry of entries) {
+      const taken = entry.takenBy !== null;
+      const isTop = !taken && entry.card === topCard;
+      const chip = el('span', 'd' + (isRedSuit(entry.card) && !taken ? ' red' : '') + (taken ? ' taken' : '') + (isTop ? ' top' : ''), cardLabel(entry.card));
+      chip.setAttribute('aria-label', cardWords(entry.card) + (taken ? ', picked up by ' + NAMES[entry.takenBy] : isTop ? ', top of the pile' : ', buried in the pile'));
+      box.appendChild(chip);
+      if (taken) box.appendChild(el('span', 'who', '\u2192 ' + NAMES[entry.takenBy]));
+    }
+  }
+
+  /* --- drawing: the bar, the setup row and the draw for the front --- */
+  function pickId(entry) { return 'pick' + entry.name; }
+
+  function renderBar() {
+    const between = betweenHands();
+    $('balances').innerHTML = match.balances.map((balance, seat) =>
+      '<div><dt>' + NAMES[seat] + '</dt><dd class="num">' + signed(balance) + '</dd></div>').join('');
+    $('single').textContent = match.stakes.single;
+    $('double').textContent = match.stakes.double;
+    const inCharge = net.role !== 'client';           // a joined player cannot change stakes, deal or start games
+    for (const id of ['singleDown', 'singleUp', 'doubleDown', 'doubleUp', 'newGame']) $(id).disabled = !between || !inCharge;
+    $('setupBar').hidden = !inCharge;
+    $('peopleSet').hidden = online();                 // online, the people are whoever joined the table
+    $('singleLabel').textContent = between ? 'Next hand: tonk pays' : 'Tonk pays';
+    for (const entry of ROSTER) $(pickId(entry)).disabled = !between;
+    for (let n = 1; n <= RULES.maxPeople; n++) {
+      $('human' + n + 'Name').disabled = !between;
+      if (n > 1) $('human' + n + 'On').disabled = !between;
+    }
+    $('setupNote').textContent = setupMessage || (!between ? 'Players can be changed between hands.'
+      : net.role === 'host' ? 'Tick any computer players to add, then start the game for everyone at the table.'
+      : 'Tick who is at the table, then start a new game. With two or three people you pass the device round.');
+  }
+
+  function renderFrontPanel() {
+    const lobbyOnly = online() && !net.started;      // at an online table before the host has started a game
+    const waiting = match.hand === null;
+    $('scoreBar').hidden = lobbyOnly;
+    $('frontPanel').hidden = !waiting || lobbyOnly;
+    $('table').hidden = waiting || lobbyOnly;
+    $('logPanel').hidden = waiting || lobbyOnly;
+    $('dealFirst').hidden = net.role === 'client';
+    if (!waiting || lobbyOnly) return;
+
+    const draw = match.frontDraw;
+    const rounds = draw.rounds.map((round, index) => {
+      const lowest = Math.min(...round.map((entry) => rankOf(entry.card)));
+      const box = el('div');
+      if (draw.rounds.length > 1) box.appendChild(el('h3', '', index === 0 ? 'First draw' : 'Tied for lowest, drawing again'));
+      const row = el('div', 'drawRow');
+      for (const entry of round) {
+        const item = el('div', 'drawn' + (rankOf(entry.card) === lowest ? ' low' : ''));
+        item.appendChild(cardFace(entry.card));
+        item.appendChild(el('span', '', NAMES[entry.seat]));
+        row.appendChild(item);
+      }
+      box.appendChild(row);
+      return box;
+    });
+    fill($('frontRounds'), rounds);
+    const winner = draw.winner;
+    $('frontResult').textContent = (isYou(winner)
+      ? 'You drew the lowest card, so you have the front and play first.'
+      : NAMES[winner] + ' drew the lowest card, so ' + NAMES[winner] + ' has the front and plays first.') +
+      (net.role === 'client' ? ' Waiting for the host to deal.' : '');
+  }
+
+  /* --- drawing: the table --- */
+
+  /** Every seat except the one whose hand is face up at the bottom. Their cards show only once the hand is over. */
+  function renderOtherSeats() {
+    const state = match.hand, over = handOver();
+    const viewer = viewerSeat(state);
+    const seats = [];
+    const order = viewer === null ? state.players.map((_, seat) => seat) : othersFrom(state, viewer);   // next to play comes first
+    for (const seat of order) {
+      const player = state.players[seat];
+      const box = el('div', 'seat' + (!over && state.turn === seat ? ' turn' : ''));
+      const heading = el('h2', '', NAMES[seat] + ' ');
+      const away = Boolean(match.away && match.away[seat]);
+      const kind = isHuman(seat) ? (away ? 'away, computer playing' : 'person') : SKILLS[match.seats[seat].skill].label;
+      const count = player.hand.length + (player.hand.length === 1 ? ' card' : ' cards');
+      heading.appendChild(el('small', '', kind + ' \u00b7 ' + count + (over ? ', total ' + handTotal(player.hand) : '')));
+      if (state.front === seat) heading.appendChild(el('span', 'chip front', 'Front'));
+      if (player.held && !over) heading.appendChild(el('span', 'chip', 'Held'));
+      box.appendChild(heading);
+      const row = el('div', 'row');
+      const cards = over ? [...player.hand].sort(byRank).map((card) => cardFace(card, { small: true })) : player.hand.map(() => cardBack(true));
+      cards.forEach((card) => row.appendChild(card));
+      box.appendChild(row);
+      const discards = el('div', 'dis');
+      fillDiscards(discards, state, seat, 'Last discard');
+      box.appendChild(discards);
+      const last = el('p', 'last');
+      last.innerHTML = lastTurnLine(state, seat);
+      box.appendChild(last);
+      seats.push(box);
+    }
+    fill($('opps'), seats);
+  }
+
+  /** The face-up hand at the bottom: the lone person's, or in pass and play the hand of whoever has just revealed. */
+  function renderViewerSeat() {
+    const state = match.hand, over = handOver();
+    const viewer = viewerSeat(state);
+    $('youSeat').hidden = viewer === null;
+    if (viewer === null) { $('youHand').innerHTML = ''; return; }
+
+    const player = state.players[viewer];
+    const canSelect = canAct(state) && state.phase === PHASE.PLAY;
+    fill($('youHand'), [...player.hand].sort(byRank).map((card) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'card' + (isRedSuit(card) ? ' red' : '') + (card === state.lastDrawn && state.turn === viewer && !over ? ' fresh' : '');
+      button.disabled = !canSelect;
+      button.setAttribute('aria-pressed', String(selected.has(card)));
+      button.setAttribute('aria-label', cardWords(card) + (selected.has(card) ? ', selected' : ''));
+      button.innerHTML = '<span class="rank">' + RANK_LABELS[rankOf(card)] + '</span><span class="suit">' + SUIT_SYMBOLS[suitOf(card)] + '</span>';
+      button.addEventListener('click', () => { if (selected.has(card)) selected.delete(card); else selected.add(card); message = null; render(); });
+      return button;
+    }));
+    $('youTitle').textContent = solo || online() ? 'Your hand' : NAMES[viewer] + '\u2019s hand';
+    $('youInfo').textContent = 'total ' + handTotal(player.hand);
+    fillDiscards($('youDiscards'), state, viewer, solo || online() ? 'Your last discard' : 'Last discard');
+    $('youFront').hidden = state.front !== viewer;
+    $('youHeld').hidden = !player.held || over;
+  }
+
+  function renderMiddle() {
+    const state = match.hand;
+    fill($('deck'), [cardBack()]);
+    $('deckCount').textContent = 'Deck: ' + state.deck.length;
+    const top = state.discard[state.discard.length - 1];
+    if (top === undefined) { $('discard').innerHTML = '<span class="card" style="background:transparent;border:2px dashed var(--edge)"></span>'; }
+    else fill($('discard'), [cardFace(top)]);
+
+    // With exactly one card selected, the spreads it fits become buttons.
+    const picks = selectedCards();
+    const hitCard = canAct(state) && state.phase === PHASE.PLAY && picks.length === 1 ? picks[0] : null;
+    const nodes = state.spreads.map((spread, index) => {
+      const open = hitCard !== null && canHit(spread, hitCard);
+      const box = document.createElement(open ? 'button' : 'div');
+      box.className = 'spread' + (open ? ' open' : '');
+      if (open) {
+        box.type = 'button';
+        box.setAttribute('aria-label', 'Hit this spread with the ' + cardWords(hitCard));
+        box.addEventListener('click', () => act({ type: 'hit', card: hitCard, spreadIndex: index }));
+      }
+      const owner = isYou(spread.owner) ? 'Yours' : NAMES[spread.owner] + '\u2019s';
+      box.appendChild(el('span', '', owner + (open ? ' \u00b7 hit here' : '')));
+      const cards = el('span', 'cardsIn');
+      spread.cards.forEach((card) => cards.appendChild(cardFace(card, { small: true })));
+      box.appendChild(cards);
+      return box;
+    });
+    if (nodes.length === 0) nodes.push(el('span', 'muted', 'None yet.'));
+    fill($('spreads'), nodes);
+  }
+
+  function actionButton(label, onClick, { main = false, disabled = false } = {}) {
+    const button = el('button', main ? 'main' : '', label);
+    button.type = 'button';
+    button.disabled = disabled;
+    button.addEventListener('click', onClick);
+    return button;
+  }
+
+  /** Pass and play: a person's turn has come but their hand is still hidden. */
+  function waitingForReveal(state) {
+    return !online() && !solo && state.phase !== PHASE.OVER && isHuman(state.turn) && revealed !== state.turn;
+  }
+
+  function renderActions() {
+    const state = match.hand;
+    const buttons = [];
+    if (state.phase === PHASE.OVER) {
+      if (net.role !== 'client') buttons.push(actionButton('Deal next hand', dealNext, { main: true }));
+    } else if (waitingForReveal(state)) {
+      const seat = state.turn;
+      buttons.push(actionButton('I am ' + NAMES[seat] + ': show my hand', () => { revealed = seat; message = null; render(); }, { main: true }));
+    } else if (!canAct(state)) {
+      /* a computer player is playing: no buttons */
+    } else if (state.phase === PHASE.START) {
+      const me = state.players[state.turn];
+      const top = state.discard[state.discard.length - 1];
+      buttons.push(actionButton('Draw from the deck', () => act({ type: 'drawDeck' }), { main: true }));
+      buttons.push(actionButton(top === undefined ? 'Discard pile is empty' : 'Take the ' + cardLabel(top), () => act({ type: 'takeDiscard' }), { disabled: top === undefined }));
+      buttons.push(actionButton(me.held ? 'Held: cannot drop' : 'Drop with ' + handTotal(me.hand), () => act({ type: 'drop' }), { disabled: me.held }));
+    } else {
+      const picks = selectedCards();
+      const isSpread = spreadKind(picks) !== null;
+      buttons.push(actionButton('Lay down spread', () => act({ type: 'spread', cards: picks }), { main: isSpread, disabled: !isSpread }));
+      buttons.push(actionButton(picks.length === 1 ? 'Discard the ' + cardLabel(picks[0]) : 'Discard', () => act({ type: 'discard', card: picks[0] }), { main: picks.length === 1 && !isSpread, disabled: picks.length !== 1 }));
+    }
+    fill($('actions'), buttons);
+  }
+
+  function renderPrompt() {
+    const state = match.hand, prompt = $('prompt');
+    prompt.className = 'prompt' + (message ? ' bad' : '');
+    if (message) { prompt.textContent = message; return; }
+    if (state.phase === PHASE.OVER) { prompt.textContent = net.role === 'client' ? 'Waiting for the host to deal the next hand.' : ''; return; }
+    if (waitingForReveal(state)) { prompt.textContent = 'Pass the device to ' + NAMES[state.turn] + '. Everyone else, look away.'; return; }
+    if (!canAct(state)) { prompt.textContent = NAMES[state.turn] + ' is playing\u2026'; return; }
+    const lead = solo || online() ? 'Your turn. ' : NAMES[state.turn] + ', your turn. ';
+    if (state.phase === PHASE.START) { prompt.textContent = lead + 'Draw a card, or drop.'; return; }
+    const picks = selectedCards();
+    const fits = picks.length === 1 && state.spreads.some((spread) => canHit(spread, picks[0]));
+    prompt.textContent = fits ? 'That card fits a spread. Click the spread to hit, or discard it.'
+      : 'Select cards to lay a spread, or select one card to discard and end your turn.';
+  }
+
+  function renderOutcome() {
+    const box = $('outcome');
+    box.hidden = !handOver();
+    if (box.hidden) return;
+    const result = match.hand.result;
+    let headline, tone = '';
+    if (solo || online()) {
+      const yours = result.deltas[viewerSeat(match.hand)];
+      tone = yours > 0 ? ' won' : yours < 0 ? ' lost' : '';
+      headline = yours > 0 ? 'You win ' + chips(yours) : yours < 0 ? 'You pay ' + chips(-yours) : result.reason === 'tie' ? 'Tie' : 'Nothing to pay';
+    } else {
+      headline = result.winners.length === 0 ? 'Tie' : listNames(result.winners) + (result.winners.length > 1 ? ' win' : ' wins');   // names exactly as typed
+    }
+    box.className = 'outcome' + tone;
+    const front = isYou(match.front) ? 'You have the front: you go first next hand.' : NAMES[match.front] + ' has the front and goes first next hand.';
+    let everyone = '';
+    if (match.playerCount > 2 || !(solo || online())) {
+      everyone = '<span class="num">' + result.deltas.map((delta, seat) => NAMES[seat] + ' ' + signed(delta)).join(' \u00b7 ') + '</span>';
+    }
+    box.innerHTML = '<strong>' + headline + '</strong><span>' + describeResult(result) + '</span>' + everyone + '<span class="muted">' + front + '</span>';
+  }
+
+  function renderLog() {
+    $('log').innerHTML = log.map((line) => '<li>' + line + '</li>').join('') || '<li>The hand has just been dealt.</li>';
+  }
+
+  function render() {
+    renderOnline();
+    renderBar();
+    renderFrontPanel();
+    if (match.hand === null || (online() && !net.started)) return;
+    rebuildLog();
+    renderOtherSeats();
+    renderViewerSeat();
+    renderMiddle();
+    renderPrompt();
+    renderOutcome();
+    renderActions();
+    renderLog();
+  }
+
+  /* --- flow --- */
+
+  /**
+   * One move by the person at this device, as { type, ... }. Locally (and for the host) it is
+   * applied here; a joined player's move is sent to the host, who applies it and sends back the result.
+   */
+  function act(action) {
+    if (net.role === 'client') {
+      message = null;
+      selected.clear();
+      net.hostConn.send({ t: 'act', action });
+      render();
+      return;
+    }
+    const outcome = applyAction(match.hand, action);
+    message = outcome.ok ? null : outcome.error;
+    if (outcome.ok) selected.clear();
+    afterAction();
+  }
+
+  /** After any move: pay a finished hand, hide a hand whose turn is over, redraw, tell the other devices, and let a computer player go if it is next. */
+  function afterAction() {
+    settleIfOver(match);
+    if (revealed !== null && (handOver() || match.hand.turn !== revealed)) revealed = null;
+    render();
+    broadcast();
+    scheduleComputerTurn();
+  }
+
+  /** Host only: a person's seat whose device is not connected right now. The computer plays it until they are back. */
+  function isAway(seat) {
+    return net.role === 'host' && isHuman(seat) && seat !== net.mySeat &&
+           !net.guests.some((guest) => guest.seat === seat && guest.conn.open);
+  }
+  function playsItself(seat) { return !isHuman(seat) || isAway(seat); }
+
+  let stepPending = false;        // a computer move is already queued
+  function scheduleComputerTurn() {
+    if (net.role === 'client' || stepPending || match.hand === null || handOver() || !playsItself(match.hand.turn)) return;
+    const forGeneration = generation;
+    stepPending = true;
+    setTimeout(() => { stepPending = false; if (forGeneration === generation) opponentStep(); }, OPPONENT_STEP_MS);
+  }
+
+  function opponentStep() {
+    const state = match.hand;
+    if (state === null || state.phase === PHASE.OVER || !playsItself(state.turn)) return;
+    applyAction(state, chooseOpponentAction(state, match.seats[state.turn].skill || 'poor'));   // an away person is played simply
+    afterAction();
+  }
+
+  function resetTable() {
+    generation += 1;
+    selected.clear();
+    message = null;
+    revealed = null;
+    log.length = 0;
+  }
+
+  function dealNext() {
+    if (net.role === 'client') return;
+    resetTable();
+    startHand(match);
+    render();
+    broadcast();
+    scheduleComputerTurn();
+  }
+
+  /** A name as typed, cut down to letters, digits, spaces and a few marks so it is safe to show anywhere. */
+  function cleanName(typed, fallback) {
+    const cleaned = (typed.match(/[\p{L}\p{N} .'\-]/gu) || []).join('').replace(/\s+/g, ' ').trim().slice(0, 12);
+    return cleaned || fallback;
+  }
+
+  /** Who is at the table according to the setup row: people's names and computer players' ids. */
+  function readSetup() {
+    const people = [];
+    for (let n = 1; n <= RULES.maxPeople; n++) {
+      if (n > 1 && !$('human' + n + 'On').checked) continue;
+      let name = cleanName($('human' + n + 'Name').value, 'Player ' + n);
+      const taken = [...people, ...ROSTER.map((entry) => entry.name), 'You'].map((other) => other.toLowerCase());
+      if (taken.includes(name.toLowerCase())) name = (name.slice(0, 10) + ' ' + n);   // keep names distinct
+      people.push(name);
+    }
+    const computers = ROSTER.filter((entry) => $(pickId(entry)).checked).map((entry) => entry.id);
+    return { people, computers };
+  }
+
+  /** Fresh balances and a new draw for the front, with whoever is ticked, keeping the current stakes. */
+  function newGame() {
+    if (!betweenHands() || net.role === 'client') return;
+    if (net.role === 'host') { startOnlineGame(); return; }
+    const { people, computers } = readSetup();
+    if (people.length + computers.length < RULES.minPlayers) {
+      setupMessage = 'Tick at least one more player: another person or a computer player.';
+      render();
+      return;
+    }
+    setupMessage = null;
+    resetTable();
+    match = createMatch(computers, match.stakes, people.length === 1 ? ['You'] : people);
+    adoptMatch();
+    render();
+  }
+
+  /* --- online play: one browser hosts the table, the others join it with a code --- */
+
+  const TABLE_PREFIX = 'tonk-table-';
+  const CODE_LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';   // no letters or digits that look alike
+  const MAX_ONLINE_PEOPLE = RULES.maxPlayers;
+
+  function newTableCode() {
+    let code = '';
+    for (let i = 0; i < 5; i++) code += CODE_LETTERS[Math.floor(Math.random() * CODE_LETTERS.length)];
+    return code;
+  }
+
+  function explainPeerError(error) {
+    switch (error && error.type) {
+      case 'peer-unavailable': return 'No table has that code. Check it with the host and try again.';
+      case 'browser-incompatible': return 'This browser cannot make the direct connection online play needs.';
+      case 'network': case 'server-error': case 'socket-error': case 'socket-closed':
+        return 'Could not reach the connection service. Check your internet connection and try again.';
+      default: return 'Connection problem: ' + ((error && error.type) || 'unknown') + '.';
+    }
+  }
+
+  function setStatus(text) { net.status = text; renderOnline(); }
+
+  /** What one seat is allowed to know: the game as it stands, with every other hand and the deck blanked out. */
+  function viewFor(seat) {
+    const copy = JSON.parse(JSON.stringify(match));
+    const state = copy.hand;
+    if (state) {
+      const over = state.phase === PHASE.OVER;
+      state.deck = state.deck.map(() => -1);
+      if (!over) state.players.forEach((player, other) => { if (other !== seat) player.hand = player.hand.map(() => -1); });
+      if (state.turn !== seat) state.lastDrawn = null;
+    }
+    copy.away = match.seats.map((_, other) => isAway(other));
+    return copy;
+  }
+
+  /** Host only: send every connected player their own view of the game, or the lobby list before it starts. */
+  function broadcast() {
+    if (net.role !== 'host') return;
+    net.lobby = [net.myName, ...net.guests.filter((guest) => guest.conn.open).map((guest) => guest.name)];
+    if (net.started) match.away = match.seats.map((_, seat) => isAway(seat));
+    for (const guest of net.guests) {
+      if (!guest.conn.open) continue;
+      if (net.started && guest.seat !== null) guest.conn.send({ t: 'state', seat: guest.seat, match: viewFor(guest.seat), lobby: net.lobby });
+      else guest.conn.send({ t: 'lobby', lobby: net.lobby });
+    }
+    renderOnline();
+  }
+
+  function isCardNumber(value) { return Number.isInteger(value) && value >= 0 && value < 52; }
+
+  /** A move that arrived from another machine, rebuilt from only the fields a move may have. Null if it is not a valid shape. */
+  function cleanAction(action) {
+    if (!action || typeof action !== 'object') return null;
+    switch (action.type) {
+      case 'drop': case 'drawDeck': case 'takeDiscard': return { type: action.type };
+      case 'spread': return Array.isArray(action.cards) && action.cards.length >= 3 && action.cards.length <= 13 && action.cards.every(isCardNumber)
+        ? { type: 'spread', cards: action.cards.slice() } : null;
+      case 'hit': return isCardNumber(action.card) && Number.isInteger(action.spreadIndex) ? { type: 'hit', card: action.card, spreadIndex: action.spreadIndex } : null;
+      case 'discard': return isCardNumber(action.card) ? { type: 'discard', card: action.card } : null;
+      default: return null;
+    }
+  }
+
+  function hostTable() {
+    if (typeof Peer === 'undefined') { setStatus('Online play is unavailable: the connection library did not load.'); return; }
+    if (!betweenHands()) { setStatus('Finish the hand in play before hosting a table.'); return; }
+    net.myName = cleanName($('netName').value, 'Host');
+    net.role = 'host';
+    net.started = false;
+    net.guests = [];
+    net.mySeat = null;
+    net.code = newTableCode();
+    setStatus('Opening the table\u2026');
+    openHostPeer();
+    render();
+  }
+
+  function openHostPeer() {
+    const peer = new Peer(TABLE_PREFIX + net.code.toLowerCase());
+    net.peer = peer;
+    peer.on('open', () => { if (net.peer === peer) { setStatus('Table open. Give the others this code.'); broadcast(); } });
+    peer.on('connection', (conn) => {
+      conn.on('data', (data) => onGuestData(conn, data));
+      conn.on('close', () => onGuestGone(conn));
+      conn.on('error', () => onGuestGone(conn));
+    });
+    peer.on('error', (error) => {
+      if (net.peer !== peer) return;
+      if (error && error.type === 'unavailable-id') {          // somebody else already has this code: pick another
+        peer.destroy();
+        net.code = newTableCode();
+        openHostPeer();
+        renderOnline();
+        return;
+      }
+      setStatus(explainPeerError(error));
+    });
+    peer.on('disconnected', () => { if (net.peer === peer && !peer.destroyed) peer.reconnect(); });
+  }
+
+  function refuseGuest(conn, text) {
+    conn.send({ t: 'refused', error: text, fatal: true });
+    setTimeout(() => conn.close(), 300);
+  }
+
+  function onGuestData(conn, data) {
+    if (net.role !== 'host' || !data || typeof data !== 'object') return;
+    if (data.t === 'join') { onGuestJoin(conn, data); return; }
+    const guest = net.guests.find((entry) => entry.conn === conn);
+    if (!guest || data.t !== 'act') return;
+    const state = match.hand;
+    if (!net.started || !state || state.phase === PHASE.OVER || state.turn !== guest.seat) {
+      conn.send({ t: 'refused', error: 'It is not your turn.' });
+      return;
+    }
+    const action = cleanAction(data.action);
+    const outcome = action ? applyAction(state, action) : refuse('That move was not understood.');
+    if (!outcome.ok) { conn.send({ t: 'refused', error: outcome.error }); return; }
+    afterAction();
+  }
+
+  function onGuestJoin(conn, data) {
+    let name = cleanName(String(data.name || ''), 'Guest');
+    const existing = net.guests.find((entry) => entry.name.toLowerCase() === name.toLowerCase());
+    if (existing && !existing.conn.open) {                      // someone coming back to their seat
+      existing.conn = conn;
+      conn.send({ t: 'welcome', name: existing.name, code: net.code });
+      setStatus(existing.name + ' is back.');
+      render();
+      broadcast();
+      return;
+    }
+    if (net.started) { refuseGuest(conn, 'A game is already under way at this table. Ask the host to start a new game when this hand ends.'); return; }
+    if (net.guests.filter((entry) => entry.conn.open).length + 1 >= MAX_ONLINE_PEOPLE) { refuseGuest(conn, 'This table is full.'); return; }
+    const taken = [net.myName, 'You', ...ROSTER.map((entry) => entry.name), ...net.guests.map((entry) => entry.name)].map((other) => other.toLowerCase());
+    for (let n = 2; taken.includes(name.toLowerCase()); n++) name = name.slice(0, 10) + ' ' + n;   // keep names distinct
+    net.guests = net.guests.filter((entry) => entry.conn.open);
+    net.guests.push({ conn, name, seat: null });
+    conn.send({ t: 'welcome', name, code: net.code });
+    setStatus(name + ' joined.');
+    broadcast();
+  }
+
+  function onGuestGone(conn) {
+    if (net.role !== 'host') return;
+    const guest = net.guests.find((entry) => entry.conn === conn);
+    if (!guest) return;
+    if (!net.started) net.guests = net.guests.filter((entry) => entry !== guest);
+    setStatus(guest.name + (net.started ? ' lost the connection. The computer plays their hand until they join again.' : ' left.'));
+    render();
+    broadcast();
+    scheduleComputerTurn();          // if it was their turn, do not leave the table waiting
+  }
+
+  /** Host: start a game for everyone at the table plus whichever computer players are ticked. */
+  function startOnlineGame() {
+    const guests = net.guests.filter((guest) => guest.conn.open);
+    const computers = ROSTER.filter((entry) => $(pickId(entry)).checked).map((entry) => entry.id);
+    const people = [net.myName, ...guests.map((guest) => guest.name)];
+    if (people.length + computers.length < RULES.minPlayers) { setupMessage = 'Wait for someone to join, or tick a computer player.'; render(); return; }
+    if (people.length + computers.length > RULES.maxPlayers) { setupMessage = 'That is more than ' + RULES.maxPlayers + ' players. Untick a computer player.'; render(); return; }
+    setupMessage = null;
+    resetTable();
+    net.guests = guests;
+    match = createMatch(computers, match.stakes, people);
+    net.started = true;
+    net.mySeat = match.seats.findIndex((seat) => seat.human && seat.name === net.myName);
+    for (const guest of net.guests) guest.seat = match.seats.findIndex((seat) => seat.human && seat.name === guest.name);
+    adoptMatch();
+    render();
+    broadcast();
+  }
+
+  function joinTable() {
+    if (typeof Peer === 'undefined') { setStatus('Online play is unavailable: the connection library did not load.'); return; }
+    if (!betweenHands()) { setStatus('Finish the hand in play before joining a table.'); return; }
+    const code = ($('joinCode').value.toUpperCase().match(/[A-Z0-9]/g) || []).join('').slice(0, 5);
+    if (code.length !== 5) { setStatus('Type the five-character table code the host gave you.'); return; }
+    net.myName = cleanName($('netName').value, 'Guest');
+    net.role = 'client';
+    net.code = code;
+    net.started = false;
+    net.mySeat = null;
+    net.lobby = [];
+    setStatus('Connecting to the table\u2026');
+    const peer = new Peer();
+    net.peer = peer;
+    peer.on('open', () => {
+      if (net.peer !== peer) return;
+      const conn = peer.connect(TABLE_PREFIX + code.toLowerCase(), { reliable: true });
+      net.hostConn = conn;
+      conn.on('open', () => conn.send({ t: 'join', name: net.myName }));
+      conn.on('data', onHostData);
+      conn.on('close', () => { if (net.peer === peer) leaveTable('The connection to the host was lost. Join again with the same name to take your seat back.'); });
+    });
+    peer.on('error', (error) => { if (net.peer === peer) leaveTable(explainPeerError(error)); });
+    render();
+  }
+
+  /** Client: something arrived from the host. Everything in it is treated as data, never as markup. */
+  function onHostData(data) {
+    if (net.role !== 'client' || !data || typeof data !== 'object') return;
+    if (Array.isArray(data.lobby)) net.lobby = data.lobby.map((name) => cleanName(String(name), 'Player'));
+    if (data.t === 'welcome') {
+      net.myName = cleanName(String(data.name || ''), net.myName);
+      setStatus('You are at the table as ' + net.myName + '. Waiting for the host to start.');
+    } else if (data.t === 'refused') {
+      if (data.fatal) { leaveTable(String(data.error || 'The host refused the connection.')); return; }
+      message = String(data.error || 'That move was refused.');
+    } else if (data.t === 'state' && data.match && Number.isInteger(data.seat)) {
+      match = data.match;
+      match.seats.forEach((seat) => { seat.name = cleanName(String(seat.name), 'Player'); });
+      net.mySeat = data.seat;
+      net.started = true;
+      net.status = '';
+      adoptMatch();
+      if (match.hand) {
+        const mine = match.hand.players[net.mySeat].hand;
+        for (const card of [...selected]) if (!mine.includes(card)) selected.delete(card);
+      }
+    }
+    render();
+  }
+
+  /** Back to playing on this device only. */
+  function leaveTable(why) {
+    const peer = net.peer;
+    net.peer = null;
+    if (peer) peer.destroy();
+    net.role = 'local';
+    net.started = false;
+    net.guests = [];
+    net.hostConn = null;
+    net.mySeat = null;
+    net.lobby = [];
+    net.status = typeof why === 'string' ? why : '';
+    resetTable();
+    match = createMatch(['ruby'], match.stakes);
+    adoptMatch();
+    render();
+  }
+
+  function renderOnline() {
+    const live = online();
+    $('onlineIdle').hidden = live;
+    $('onlineLive').hidden = !live;
+    $('netStatus').textContent = net.status;
+    const blocked = typeof Peer === 'undefined';
+    $('hostBtn').disabled = blocked;
+    $('joinBtn').disabled = blocked;
+    if (blocked && !net.status) $('netStatus').textContent = 'Online play needs the file peerjs.min.js next to this page.';
+    if (!live) return;
+    $('roleLine').textContent = net.role === 'host' ? 'You are hosting table' : 'You joined table';
+    $('tableCode').textContent = net.code;
+    const names = net.role === 'host' ? [net.myName, ...net.guests.filter((guest) => guest.conn.open).map((guest) => guest.name)] : net.lobby;
+    fill($('lobbyList'), names.map((name) => el('li', '', name)));
+  }
+
+  /* --- wiring --- */
+  const stakeButton = (id, which, delta) => $(id).addEventListener('click', () => {
+    if (net.role === 'client') return;
+    changeStake(match, which, delta);
+    render();
+    broadcast();
+  });
+  stakeButton('singleDown', 'single', -1);
+  stakeButton('singleUp', 'single', +1);
+  stakeButton('doubleDown', 'double', -1);
+  stakeButton('doubleUp', 'double', +1);
+  $('hostBtn').addEventListener('click', hostTable);
+  $('joinBtn').addEventListener('click', joinTable);
+  $('leaveBtn').addEventListener('click', () => leaveTable(''));
+  $('newGame').addEventListener('click', newGame);
+  $('dealFirst').addEventListener('click', dealNext);
+
+  render();   // opens on the draw for the front
+}
+
+if (typeof document !== 'undefined') startUi();
+</script>
+</body>
+</html>
