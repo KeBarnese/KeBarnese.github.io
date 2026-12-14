@@ -210,6 +210,9 @@
   .card.fresh { border-color: var(--muted); border-style: dashed; }
   .middle { display: grid; grid-template-columns: auto 1fr; gap: 16px; align-items: start; }
   .piles { display: flex; gap: 12px; }
+  .pileBtn { padding: 0; border: 0; background: transparent; border-radius: 10px; display: block; }
+  .pileBtn .card { border-color: var(--teal); box-shadow: 0 0 0 3px rgba(92, 200, 184, .35); }
+  .pileBtn:hover .card { transform: translateY(-4px); }
   .pile { display: flex; flex-direction: column; gap: 4px; align-items: center; font-size: 12px; color: var(--muted); }
   .spreads { display: flex; flex-direction: column; gap: 6px; }
   .spreads h3 { margin: 0; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
@@ -1338,7 +1341,9 @@ function startUi() {
 
   function renderMiddle() {
     const state = match.hand;
-    fill($('deck'), [cardBack()]);
+    // At the start of your turn the two piles are the draw buttons: click the deck, or the top discard.
+    const drawing = canAct(state) && state.phase === PHASE.START;
+    fill($('deck'), [pile(cardBack(), drawing, 'Draw from the deck', () => act({ type: 'drawDeck' }))]);
     $('deckCount').textContent = 'Deck: ' + state.deck.length;
 
     // Once the hand is over, the rest of the deck is turned face up in the order it would have been drawn.
@@ -1355,7 +1360,7 @@ function startUi() {
     }
     const top = state.discard[state.discard.length - 1];
     if (top === undefined) { $('discard').innerHTML = '<span class="card" style="background:transparent;border:2px dashed var(--edge)"></span>'; }
-    else fill($('discard'), [cardFace(top)]);
+    else fill($('discard'), [pile(cardFace(top), drawing, 'Take the ' + cardWords(top) + ' from the discard pile', () => act({ type: 'takeDiscard' }))]);
 
     // With exactly one card selected, the spreads it fits become buttons.
     const picks = selectedCards();
@@ -1378,6 +1383,17 @@ function startUi() {
     });
     if (nodes.length === 0) nodes.push(el('span', 'muted', 'None yet.'));
     fill($('spreads'), nodes);
+  }
+
+  /** A pile's top card, wrapped in a button when it can be drawn from. */
+  function pile(card, clickable, label, onClick) {
+    if (!clickable) return card;
+    const button = el('button', 'pileBtn');
+    button.type = 'button';
+    button.setAttribute('aria-label', label);
+    button.appendChild(card);
+    button.addEventListener('click', onClick);
+    return button;
   }
 
   function actionButton(label, onClick, { main = false, disabled = false } = {}) {
@@ -1405,9 +1421,6 @@ function startUi() {
       /* a computer player is playing: no buttons */
     } else if (state.phase === PHASE.START) {
       const me = state.players[state.turn];
-      const top = state.discard[state.discard.length - 1];
-      buttons.push(actionButton('Draw from the deck', () => act({ type: 'drawDeck' }), { main: true }));
-      buttons.push(actionButton(top === undefined ? 'Discard pile is empty' : 'Take the ' + cardLabel(top), () => act({ type: 'takeDiscard' }), { disabled: top === undefined }));
       buttons.push(actionButton(me.held ? 'Held: cannot drop' : 'Drop with ' + handTotal(me.hand), () => act({ type: 'drop' }), { disabled: me.held }));
     } else {
       const picks = selectedCards();
@@ -1426,7 +1439,11 @@ function startUi() {
     if (waitingForReveal(state)) { prompt.textContent = 'Pass the device to ' + NAMES[state.turn] + '. Everyone else, look away.'; return; }
     if (!canAct(state)) { prompt.textContent = NAMES[state.turn] + ' is playing\u2026'; return; }
     const lead = solo || online() ? 'Your turn. ' : NAMES[state.turn] + ', your turn. ';
-    if (state.phase === PHASE.START) { prompt.textContent = lead + 'Draw a card, or drop.'; return; }
+    if (state.phase === PHASE.START) {
+      const pileHasCard = state.discard.length > 0;
+      prompt.textContent = lead + (pileHasCard ? 'Click the deck or the discard pile to draw, or drop.' : 'Click the deck to draw, or drop.');
+      return;
+    }
     const picks = selectedCards();
     const fits = picks.length === 1 && state.spreads.some((spread) => canHit(spread, picks[0]));
     prompt.textContent = fits ? 'That card fits a spread. Click the spread to hit, or discard it.'
@@ -1969,7 +1986,7 @@ function startUi() {
 // The site also carries a tiny file, version.txt, holding the newest version's name. It is fetched
 // fresh on every visit; if it differs from the name below, the page offers to load the new one.
 // When releasing a new version, change this name and version.txt together.
-const VERSION = 'v9';
+const VERSION = 'v10';
 
 function checkForNewVersion() {
   const line = document.getElementById('versionLine');
