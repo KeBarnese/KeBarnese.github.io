@@ -72,6 +72,14 @@
   .online p { margin: 0; max-width: 68ch; }
   .people { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; margin: 0; padding: 0; }
   .people li { border: 1px solid var(--edge); border-radius: 99px; padding: 2px 10px; }
+  #onlineLive { display: flex; flex-direction: column; gap: 10px; }
+  #onlineLive[hidden] { display: none; }
+  .chat { display: flex; flex-direction: column; gap: 6px; }
+  #chatLog { list-style: none; margin: 0; padding: 0; max-height: 92px; overflow-y: auto; font-size: 14px; display: flex; flex-direction: column; gap: 2px; }
+  #chatLog li { overflow-wrap: anywhere; }
+  #chatLog b { color: var(--teal); font-weight: 600; }
+  #chatLog .none { color: var(--muted); }
+  #chatText { flex: 1 1 200px; min-width: 0; }
 </style>
 <section class="online" id="onlinePanel" aria-labelledby="onlineTitle">
   <h2 id="onlineTitle">Play online</h2>
@@ -85,6 +93,14 @@
   <div id="onlineLive" hidden>
     <div class="line"><span id="roleLine"></span><span class="code" id="tableCode"></span><button id="leaveBtn" type="button">Leave the table</button></div>
     <ul class="people" id="lobbyList"></ul>
+    <div class="chat">
+      <ol id="chatLog" aria-live="polite" aria-label="Messages"></ol>
+      <form id="chatForm" class="line">
+        <label for="chatText">Message</label>
+        <input type="text" id="chatText" maxlength="200" autocomplete="off">
+        <button type="submit" id="chatSend">Send</button>
+      </form>
+    </div>
   </div>
   <p class="muted" id="netStatus" role="status" aria-live="polite"></p>
 </section>
@@ -145,7 +161,7 @@
   .last { margin: 0; padding: 6px 10px; font-size: 14px; border-left: 4px solid var(--teal); background: rgba(92, 200, 184, .1); border-radius: 0 8px 8px 0; max-width: 68ch; }
   .last b { color: var(--teal); font-weight: 600; }
   .card { width: 52px; height: 74px; border-radius: 8px; border: 2px solid transparent; background: var(--cream); color: var(--ink); display: inline-flex; flex-direction: column; align-items: center; justify-content: center; padding: 0; line-height: 1; transition: transform .1s; }
-  .card .rank { font-family: var(--display); font-weight: 700; font-size: 24px; }
+  .card .rank { font-family: var(--body); font-weight: 600; font-size: 24px; }
   .card .suit { font-size: 20px; }
   .card.red { color: var(--red-suit); }
   .card.back { background: repeating-linear-gradient(45deg, #7a3b2e 0 6px, #8d4636 6px 12px); border-color: var(--cream); }
@@ -188,6 +204,7 @@
       <div class="spreadList" id="spreads"></div>
     </div>
   </div>
+  <div class="dis" id="deckReveal" hidden></div>
 
   <div class="seat" id="youSeat">
     <h2><span id="youTitle">Your hand</span> <small id="youInfo"></small><span class="chip front" id="youFront" hidden>Front</span><span class="chip" id="youHeld" hidden>Held</span></h2>
@@ -246,9 +263,11 @@
       <li>Dropping wins if your total is the lowest at the table. If anyone is equal or lower you are caught, and you pay the double amount to each player who caught you.</li>
       <li>If the deck runs out, the lowest total wins.</li>
       <li>Ties: if two players are dealt 50, or tie for lowest when the deck runs out, they split the pot. Every other player pays, and the tied players share it equally. Heads up, a tie pays nothing.</li>
+      <li>Messages: at an online table, anything typed in the message box is shown to everyone at the table.</li>
       <li>Online: one player hosts a table and gives the others its code. The host's browser runs the game and sends each player only their own cards. If the host leaves, the table closes. A player who drops out is played by the computer until they join again under the same name.</li>
       <li>Pass and play: with two or three people, the device is passed round. Each person's hand stays hidden until they tap to show it on their own turn, and is hidden again as soon as they discard.</li>
       <li>Ruby plays a simple game and only drops on a very low hand. Hank remembers every card shown and drops on a fair total. Pearl works out the odds, and reads what your pickups, discards and decisions not to drop say about your hand. None of them can see your cards.</li>
+      <li>When a hand ends, the rest of the deck is turned face up in the order it would have been drawn, next card first.</li>
       <li>Only the top card of the discard pile can be picked up. Cards under it are dead for the rest of the hand.</li>
       <li>Each player's last discard is shown at their seat. A plain card is now buried and dead, a teal outline is the top of the pile, and a crossed-out card was picked up by the player named beside it.</li>
     </ul>
@@ -988,6 +1007,7 @@ function startUi() {
     guests: [],                   // host only: { conn, name, seat } for everyone who joined
     hostConn: null,               // client only: the connection to the host
     lobby: [],                    // names at the table, for display
+    chat: [],                     // messages at this table: { from, text }, oldest first
     status: '',
   };
   const online = () => net.role !== 'local';
@@ -1274,6 +1294,19 @@ function startUi() {
     const state = match.hand;
     fill($('deck'), [cardBack()]);
     $('deckCount').textContent = 'Deck: ' + state.deck.length;
+
+    // Once the hand is over, the rest of the deck is turned face up in the order it would have been drawn.
+    const reveal = $('deckReveal');
+    reveal.hidden = state.phase !== PHASE.OVER || state.deck.length === 0;
+    reveal.innerHTML = '';
+    if (!reveal.hidden) {
+      reveal.appendChild(el('span', 'lbl', 'Next in the deck'));
+      [...state.deck].reverse().forEach((card, position) => {       // the deck is drawn from its end
+        const chip = el('span', 'd' + (isRedSuit(card) ? ' red' : '') + (position === 0 ? ' top' : ''), cardLabel(card));
+        chip.setAttribute('aria-label', cardWords(card));
+        reveal.appendChild(chip);
+      });
+    }
     const top = state.discard[state.discard.length - 1];
     if (top === undefined) { $('discard').innerHTML = '<span class="card" style="background:transparent;border:2px dashed var(--edge)"></span>'; }
     else fill($('discard'), [cardFace(top)]);
@@ -1530,7 +1563,7 @@ function startUi() {
     const state = copy.hand;
     if (state) {
       const over = state.phase === PHASE.OVER;
-      state.deck = state.deck.map(() => -1);
+      if (!over) state.deck = state.deck.map(() => -1);       // the deck is only shown once the hand has ended
       if (!over) state.players.forEach((player, other) => { if (other !== seat) player.hand = player.hand.map(() => -1); });
       if (state.turn !== seat) state.lastDrawn = null;
     }
@@ -1566,6 +1599,49 @@ function startUi() {
     }
   }
 
+  /* --- messages --- */
+  const CHAT_KEPT = 50;           // messages remembered at a table
+  const CHAT_SENT_TO_NEWCOMERS = 20;
+  const CHAT_LIMIT = { messages: 5, perMs: 10000 };   // the host ignores a player who sends faster than this
+
+  /** A typed message cut down to one plain line of at most 200 characters. */
+  function cleanChat(typed) {
+    return String(typed === undefined || typed === null ? '' : typed).replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 200);
+  }
+
+  function addChat(from, text) {
+    net.chat.push({ from, text });
+    if (net.chat.length > CHAT_KEPT) net.chat.shift();
+    renderChat();
+  }
+
+  /** Host only: put a message on the host's own screen and send it to everyone else. */
+  function relayChat(from, text) {
+    addChat(from, text);
+    for (const guest of net.guests) if (guest.conn.open) guest.conn.send({ t: 'chat', from, text });
+  }
+
+  function sendChat() {
+    const text = cleanChat($('chatText').value);
+    $('chatText').value = '';
+    if (!text || !online()) return;
+    if (net.role === 'host') relayChat(net.myName, text);
+    else if (net.hostConn && net.hostConn.open) net.hostConn.send({ t: 'chat', text });
+  }
+
+  function renderChat() {
+    const list = $('chatLog');
+    list.innerHTML = '';
+    if (net.chat.length === 0) { list.appendChild(el('li', 'none', 'No messages yet.')); return; }
+    for (const entry of net.chat) {
+      const line = el('li');
+      line.appendChild(el('b', '', (entry.from === net.myName ? 'You' : entry.from) + ': '));
+      line.appendChild(document.createTextNode(entry.text));     // typed by other people: shown as plain text only
+      list.appendChild(line);
+    }
+    list.scrollTop = list.scrollHeight;
+  }
+
   function hostTable() {
     if (typeof Peer === 'undefined') { setStatus('Online play is unavailable: the connection library did not load.'); return; }
     if (!betweenHands()) { setStatus('Finish the hand in play before hosting a table.'); return; }
@@ -1573,6 +1649,7 @@ function startUi() {
     net.role = 'host';
     net.started = false;
     net.guests = [];
+    net.chat = [];
     net.mySeat = null;
     net.code = newTableCode();
     setStatus('Opening the table\u2026');
@@ -1612,7 +1689,15 @@ function startUi() {
     if (net.role !== 'host' || !data || typeof data !== 'object') return;
     if (data.t === 'join') { onGuestJoin(conn, data); return; }
     const guest = net.guests.find((entry) => entry.conn === conn);
-    if (!guest || data.t !== 'act') return;
+    if (!guest) return;
+    if (data.t === 'chat') {
+      const now = Date.now();
+      guest.chatTimes = (guest.chatTimes || []).filter((time) => now - time < CHAT_LIMIT.perMs);
+      const text = cleanChat(data.text);
+      if (text && guest.chatTimes.length < CHAT_LIMIT.messages) { guest.chatTimes.push(now); relayChat(guest.name, text); }
+      return;
+    }
+    if (data.t !== 'act') return;
     const state = match.hand;
     if (!net.started || !state || state.phase === PHASE.OVER || state.turn !== guest.seat) {
       conn.send({ t: 'refused', error: 'It is not your turn.' });
@@ -1629,7 +1714,7 @@ function startUi() {
     const existing = net.guests.find((entry) => entry.name.toLowerCase() === name.toLowerCase());
     if (existing && !existing.conn.open) {                      // someone coming back to their seat
       existing.conn = conn;
-      conn.send({ t: 'welcome', name: existing.name, code: net.code });
+      conn.send({ t: 'welcome', name: existing.name, code: net.code, chat: net.chat.slice(-CHAT_SENT_TO_NEWCOMERS) });
       setStatus(existing.name + ' is back.');
       render();
       broadcast();
@@ -1641,7 +1726,7 @@ function startUi() {
     for (let n = 2; taken.includes(name.toLowerCase()); n++) name = name.slice(0, 10) + ' ' + n;   // keep names distinct
     net.guests = net.guests.filter((entry) => entry.conn.open);
     net.guests.push({ conn, name, seat: null });
-    conn.send({ t: 'welcome', name, code: net.code });
+    conn.send({ t: 'welcome', name, code: net.code, chat: net.chat.slice(-CHAT_SENT_TO_NEWCOMERS) });
     setStatus(name + ' joined.');
     broadcast();
   }
@@ -1687,6 +1772,7 @@ function startUi() {
     net.started = false;
     net.mySeat = null;
     net.lobby = [];
+    net.chat = [];
     setStatus('Connecting to the table\u2026');
     const peer = new Peer();
     net.peer = peer;
@@ -1706,8 +1792,18 @@ function startUi() {
   function onHostData(data) {
     if (net.role !== 'client' || !data || typeof data !== 'object') return;
     if (Array.isArray(data.lobby)) net.lobby = data.lobby.map((name) => cleanName(String(name), 'Player'));
+    if (data.t === 'chat') {
+      const text = cleanChat(data.text);
+      if (text) addChat(cleanName(String(data.from || ''), 'Player'), text);
+      return;
+    }
     if (data.t === 'welcome') {
       net.myName = cleanName(String(data.name || ''), net.myName);
+      if (Array.isArray(data.chat)) {
+        net.chat = data.chat.slice(-CHAT_SENT_TO_NEWCOMERS)
+          .map((entry) => ({ from: cleanName(String((entry && entry.from) || ''), 'Player'), text: cleanChat(entry && entry.text) }))
+          .filter((entry) => entry.text);
+      }
       setStatus('You are at the table as ' + net.myName + '. Waiting for the host to start.');
     } else if (data.t === 'refused') {
       if (data.fatal) { leaveTable(String(data.error || 'The host refused the connection.')); return; }
@@ -1738,6 +1834,7 @@ function startUi() {
     net.hostConn = null;
     net.mySeat = null;
     net.lobby = [];
+    net.chat = [];
     net.status = typeof why === 'string' ? why : '';
     resetTable();
     match = createMatch(['ruby'], match.stakes);
@@ -1759,6 +1856,7 @@ function startUi() {
     $('tableCode').textContent = net.code;
     const names = net.role === 'host' ? [net.myName, ...net.guests.filter((guest) => guest.conn.open).map((guest) => guest.name)] : net.lobby;
     fill($('lobbyList'), names.map((name) => el('li', '', name)));
+    renderChat();
   }
 
   /* --- wiring --- */
@@ -1775,6 +1873,7 @@ function startUi() {
   $('hostBtn').addEventListener('click', hostTable);
   $('joinBtn').addEventListener('click', joinTable);
   $('leaveBtn').addEventListener('click', () => leaveTable(''));
+  $('chatForm').addEventListener('submit', (event) => { event.preventDefault(); sendChat(); });
   $('newGame').addEventListener('click', newGame);
   $('dealFirst').addEventListener('click', dealNext);
 
