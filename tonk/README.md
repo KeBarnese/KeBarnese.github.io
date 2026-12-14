@@ -11,11 +11,21 @@ device, alone or passed round between up to three people.
 |---|---|
 | `index.html` | The game: home screen, local play, online play and the computer players |
 | `rules.html` | The full rules, linked from every screen of the game |
+| `version.txt` | The name of the newest version, so an open page can tell it is out of date |
 | `peerjs.min.js` | PeerJS 1.5.5, the library that connects the browsers to each other |
 | `PEERJS-LICENSE.txt` | The licence for PeerJS (MIT) |
 
 Keep `index.html`, `rules.html` and `peerjs.min.js` in the same folder. Nothing needs to be
 installed or built.
+
+## Seeing the newest version
+
+Browsers and GitHub Pages both keep copies of the page for a while, so after an
+update you may still get the old one. The version is shown at the bottom of the
+page. When a newer one has been uploaded, a bar appears at the top with a
+**Load the new version** button. A hard refresh also works: Ctrl+Shift+R on
+Windows, Cmd+Shift+R on a Mac. Everyone at an online table should be on the
+same version.
 
 ## The home screen
 

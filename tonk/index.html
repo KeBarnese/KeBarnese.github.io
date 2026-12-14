@@ -42,6 +42,17 @@
   .top a { color: var(--teal); }
   #homeBtn { background: transparent; color: var(--teal); border: 1px solid var(--teal); border-radius: 99px; padding: 3px 12px; }
 </style>
+<style>
+  #updateBar { background: var(--teal); color: var(--ink); border-radius: 10px; padding: 10px 14px; display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; font-weight: 600; }
+  #updateBar button { background: var(--ink); color: var(--cream); border: 0; border-radius: 99px; padding: 5px 14px; }
+  footer { color: var(--muted); font-size: 13px; display: flex; flex-wrap: wrap; gap: 4px 20px; }
+  footer a { color: var(--muted); }
+</style>
+<div id="updateBar" role="status" hidden>
+  <span>A newer version of the game is available.</span>
+  <button id="updateBtn" type="button">Load the new version</button>
+</div>
+
 <header class="top">
   <h1>Tonk</h1>
   <nav>
@@ -49,6 +60,33 @@
     <a href="rules.html" target="_blank" rel="noopener">Rules</a>
   </nav>
 </header>
+
+<style>
+  .bar { display: flex; flex-direction: column; gap: 12px; }
+  #scoreBar { background: var(--table); border: 1px solid var(--edge); border-radius: 12px; padding: 8px 14px; }
+  .barRow { display: flex; flex-wrap: wrap; gap: 10px 24px; align-items: center; justify-content: space-between; }
+  /* Scores: every player on one line, name then balance, with clear space between players. */
+  .balances { display: flex; flex-wrap: wrap; gap: 4px 32px; margin: 0; }
+  .balances div { display: flex; gap: 8px; align-items: baseline; }
+  .balances dt { color: var(--muted); }
+  .balances dd { margin: 0; font-size: 18px; }
+  .stakes, .setup { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; }
+  #single { font-size: 16px; color: var(--text); background: var(--wood); border: 1px solid var(--teal); border-radius: 6px; padding: 3px 6px; }
+  #single:disabled { opacity: .5; }
+  .stepper { display: flex; align-items: center; gap: 6px; }
+  .stepper button { width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--teal); background: transparent; color: var(--teal); line-height: 1; }
+  .stepper button:disabled, .setup button:disabled { opacity: .4; }
+  .stepper .num { min-width: 2ch; text-align: center; font-size: 18px; }
+  .pick { display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: center; border: 0; margin: 0; padding: 0; }
+  .pick legend { float: left; padding: 0; margin-right: 12px; color: var(--muted); font-size: 13px; text-transform: uppercase; letter-spacing: .08em; }
+  .pick label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+  .pick small { color: var(--muted); }
+  .pick input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--teal); }
+  .pick input[type="text"] { width: 9.5ch; font: inherit; color: var(--text); background: var(--wood); border: 1px solid var(--edge); border-radius: 6px; padding: 3px 6px; }
+  .pick input:disabled { opacity: .6; }
+  .setup { row-gap: 12px; }
+  #newGame { background: transparent; color: var(--text); border: 1px solid var(--teal); border-radius: 99px; padding: 5px 14px; }
+</style>
 
 <style>
   .home { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
@@ -98,45 +136,20 @@
   .people li { border: 1px solid var(--edge); border-radius: 99px; padding: 2px 10px; }
   #onlineLive { display: flex; flex-direction: column; gap: 10px; }
   #onlineLive[hidden] { display: none; }
-  .chat { display: flex; flex-direction: column; gap: 6px; }
-  #chatLog { list-style: none; margin: 0; padding: 0; max-height: 92px; overflow-y: auto; font-size: 14px; display: flex; flex-direction: column; gap: 2px; }
+  .line { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
+  .chatPanel { background: var(--table); border: 1px solid var(--edge); border-radius: 12px; padding: 8px 12px; display: flex; flex-direction: column; gap: 6px; }
+  .chatPanel input[type="text"] { font: inherit; color: var(--text); background: var(--wood); border: 1px solid var(--edge); border-radius: 6px; padding: 4px 8px; }
+  .chatPanel button { background: transparent; color: var(--text); border: 1px solid var(--teal); border-radius: 99px; padding: 4px 14px; }
+  .chatPanel label { color: var(--muted); font-size: 13px; }
+  #chatLog { list-style: none; margin: 0; padding: 0; height: 60px; overflow-y: auto; font-size: 14px; display: flex; flex-direction: column; gap: 2px; }
+  /* Before the host starts a game there is no table yet, so the panel with the table code leads the page. */
+  #updateBar { order: -4; } .top { order: -3; } #home { order: -2; } #onlinePanel.lobby { order: -1; }
   #chatLog li { overflow-wrap: anywhere; }
   #chatLog b { color: var(--teal); font-weight: 600; }
   #chatLog .none { color: var(--muted); }
   #chatText { flex: 1 1 200px; min-width: 0; }
 </style>
-<section class="online" id="onlinePanel" aria-labelledby="onlineTitle" hidden>
-  <h2 id="onlineTitle">Online table</h2>
-  <div id="onlineLive" hidden>
-    <div class="line"><span id="roleLine"></span><span class="code" id="tableCode"></span><button id="leaveBtn" type="button">Leave the table</button></div>
-    <ul class="people" id="lobbyList"></ul>
-    <div class="chat">
-      <ol id="chatLog" aria-live="polite" aria-label="Messages"></ol>
-      <form id="chatForm" class="line">
-        <label for="chatText">Message</label>
-        <input type="text" id="chatText" maxlength="200" autocomplete="off">
-        <button type="submit" id="chatSend">Send</button>
-      </form>
-    </div>
-  </div>
-  <p class="muted" id="netStatus" role="status" aria-live="polite"></p>
-</section>
 
-<section class="bar" id="scoreBar" aria-label="Score and stakes">
-  <div class="barRow">
-    <dl class="balances" id="balances"></dl>
-    <div class="stakes">
-      <div class="stepper"><span id="singleLabel">Tonk pays</span>
-        <button id="singleDown" type="button" aria-label="Lower the tonk payment">&minus;</button>
-        <span class="num" id="single"></span>
-        <button id="singleUp" type="button" aria-label="Raise the tonk payment">+</button></div>
-      <div class="stepper"><span id="doubleLabel">Double pays</span>
-        <button id="doubleDown" type="button" aria-label="Lower the double payment">&minus;</button>
-        <span class="num" id="double"></span>
-        <button id="doubleUp" type="button" aria-label="Raise the double payment">+</button></div>
-    </div>
-  </div>
-</section>
 
 <style>
   .front { background: var(--table); border: 1px solid var(--edge); border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
@@ -147,6 +160,15 @@
   .front h3 { margin: 0; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
   #dealFirst { align-self: flex-start; border-radius: 10px; padding: 10px 18px; border: 0; background: var(--teal); color: var(--ink); font-weight: 600; }
 </style>
+<section class="chatPanel" id="chatPanel" aria-label="Messages" hidden>
+  <ol id="chatLog" aria-live="polite" aria-label="Messages"></ol>
+  <form id="chatForm" class="line">
+    <label for="chatText">Message</label>
+    <input type="text" id="chatText" maxlength="200" autocomplete="off">
+    <button type="submit" id="chatSend">Send</button>
+  </form>
+</section>
+
 <section class="front" id="frontPanel" aria-labelledby="frontTitle" hidden>
   <h2 id="frontTitle">Drawing for the front</h2>
   <div id="frontRounds"></div>
@@ -235,6 +257,26 @@
   <div class="outcome" id="outcome" hidden></div>
 </section>
 
+<section class="bar" id="scoreBar" aria-label="Score and stakes">
+  <div class="barRow">
+    <dl class="balances" id="balances"></dl>
+    <div class="stakes">
+      <label for="single" id="singleLabel">Tonk pays</label>
+      <select id="single" class="num"></select>
+      <span>Double pays <span class="num" id="double"></span></span>
+    </div>
+  </div>
+</section>
+
+<section class="online" id="onlinePanel" aria-labelledby="onlineTitle" hidden>
+  <h2 id="onlineTitle">Online table</h2>
+  <div id="onlineLive" hidden>
+    <div class="line"><span id="roleLine"></span><span class="code" id="tableCode"></span><button id="leaveBtn" type="button">Leave the table</button></div>
+    <ul class="people" id="lobbyList"></ul>
+  </div>
+  <p class="muted" id="netStatus" role="status" aria-live="polite"></p>
+</section>
+
 <style>
   .panel { background: var(--table); border: 1px solid var(--edge); border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
   .panel ol, .panel ul { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; max-width: 68ch; }
@@ -267,6 +309,11 @@
     <ol id="log" aria-live="polite"></ol>
   </section>
 </div>
+
+<footer>
+  <span id="versionLine"></span>
+  <span>Feedback welcome: <a href="mailto:tonk@barnese.com?subject=Tonk%20feedback">tonk@barnese.com</a></span>
+</footer>
 
 </main>
 
@@ -305,8 +352,9 @@ const RULES = Object.freeze({
   spreadsForDouble: 2,            // going out having laid this many spreads of your own is a double tonk
   caughtPays: 'double',           // what a caught dropper pays each player who caught them
   hitHoldsOwner: true,            // being hit on stops you dropping on your next turn
+  doubleMultiple: 2,              // the double amount is always this many times the tonk amount
   defaultStakes: { single: 2, double: 4 },
-  maxStake: 50,
+  stakeChoices: [0.1, 0.25, 0.5, 1, 2, 5, 10, 20, 50],   // what a tonk can be set to pay
 });
 
 const YOU = 0;
@@ -957,19 +1005,21 @@ function settleIfOver(match) {
   if (!result || match.settled) return;
   match.settled = true;
   match.handsPlayed += 1;
-  result.deltas.forEach((delta, seat) => { match.balances[seat] += delta; });
+  result.deltas.forEach((delta, seat) => { match.balances[seat] = roundMoney(match.balances[seat] + delta); });
   for (const event of match.hand.events) {
     if (event.type === 'drop') match.dropSeen[event.player] = Math.max(match.dropSeen[event.player], event.total);
   }
   if (result.frontTo !== null) match.front = result.frontTo;   // after a tie the front stays where it was
 }
 
-function changeStake(match, which, delta) {
-  const stakes = match.stakes;
-  stakes[which] = Math.max(1, Math.min(RULES.maxStake, stakes[which] + delta));
-  if (stakes.double < stakes.single) {          // the double can never pay less than the single
-    if (which === 'single') stakes.double = stakes.single; else stakes.single = stakes.double;
-  }
+/** Amounts are kept to the cent, so decimal stakes add up cleanly. */
+function roundMoney(amount) { return Math.round(amount * 100) / 100; }
+
+/** Sets the tonk amount to one of RULES.stakeChoices. The double amount follows it and cannot be set separately. */
+function setStake(match, amount) {
+  if (!RULES.stakeChoices.includes(amount)) return;
+  match.stakes.single = amount;
+  match.stakes.double = roundMoney(amount * RULES.doubleMultiple);
 }
 
 /* ---------- 7. UI ---------- */
@@ -1018,7 +1068,8 @@ function startUi() {
   const isHuman = (seat) => match.seats[seat].human;
   // Who is addressed as "you": the one person at a local table, or this device's player online.
   const isYou = (seat) => (online() ? seat === net.mySeat : solo && isHuman(seat));
-  const chips = (x) => String(Math.round(x * 100) / 100);          // a split pot can leave fractions of a chip
+  // An amount for display: whole numbers plain, anything else to two places (0.10, 1.50). A split pot can leave odd fractions.
+  const chips = (x) => { const cents = Math.round(x * 100) / 100; return Number.isInteger(cents) ? String(cents) : cents.toFixed(2); };
   const signed = (x) => (x > 0 ? '+' : '') + chips(x);
   const was = (seat) => (isYou(seat) ? 'were' : 'was');
   const whose = (seat) => (isYou(seat) ? 'your' : NAMES[seat] + '\u2019s');
@@ -1098,13 +1149,13 @@ function startUi() {
   function describeResult(result) {
     const count = match.playerCount;
     const winner = result.winners[0];
-    const pays = (amount) => (count === 2 ? 'It pays ' + amount + '.' : 'Each other player pays ' + amount + '.');
+    const pays = (amount) => (count === 2 ? 'It pays ' + chips(amount) + '.' : 'Each other player pays ' + chips(amount) + '.');
     switch (result.reason) {
       case 'tie': return 'A tie between ' + listNames(result.tied) + ' at ' + result.totals[result.tied[0]] + '. Nobody pays.';
       case 'split': {
         const names = capital(listNames(result.tied)), total = result.totals[result.tied[0]];
         const what = result.cause === 'dealt50' ? names + ' were all dealt 50' : 'The deck ran out. ' + names + ' tied for the lowest hand with ' + total;
-        return what + ' and split the pot. Each other player pays ' + result.amount + '.';
+        return what + ' and split the pot. Each other player pays ' + chips(result.amount) + '.';
       }
       case 'dealt50': return NAMES[winner] + ' ' + was(winner) + ' dealt 50. ' + pays(result.amount);
       case 'dealt49': return NAMES[winner] + ' ' + was(winner) + ' dealt 49 and claimed it on the turn. ' + pays(result.amount);
@@ -1116,7 +1167,7 @@ function startUi() {
         const dropper = result.dropper;
         const catchers = result.winners.map((seat) => (isYou(seat) ? 'you' : NAMES[seat]) + ' (' + result.totals[seat] + ')').join(' and ');
         return NAMES[dropper] + ' dropped with ' + result.totals[dropper] + ' and ' + was(dropper) + ' caught by ' + catchers + '. ' +
-               NAMES[dropper] + ' ' + (isYou(dropper) ? 'pay ' : 'pays ') + result.amount + (result.winners.length > 1 ? ' to each.' : '.');
+               NAMES[dropper] + ' ' + (isYou(dropper) ? 'pay ' : 'pays ') + chips(result.amount) + (result.winners.length > 1 ? ' to each.' : '.');
       }
       default: return '';
     }
@@ -1174,10 +1225,10 @@ function startUi() {
     const between = betweenHands();
     $('balances').innerHTML = match.balances.map((balance, seat) =>
       '<div><dt>' + NAMES[seat] + '</dt><dd class="num">' + signed(balance) + '</dd></div>').join('');
-    $('single').textContent = match.stakes.single;
-    $('double').textContent = match.stakes.double;
+    $('single').value = String(match.stakes.single);
+    $('double').textContent = chips(match.stakes.double);
     const inCharge = net.role !== 'client';           // a joined player cannot change stakes, deal or start games
-    for (const id of ['singleDown', 'singleUp', 'doubleDown', 'doubleUp', 'newGame']) $(id).disabled = !between || !inCharge;
+    for (const id of ['single', 'newGame']) $(id).disabled = !between || !inCharge;
     $('setupBar').hidden = !inCharge;
     $('peopleSet').hidden = online();                 // online, the people are whoever joined the table
     $('singleLabel').textContent = between ? 'Next hand: tonk pays' : 'Tonk pays';
@@ -1849,6 +1900,8 @@ function startUi() {
   function renderOnline() {
     const live = online();
     $('onlinePanel').hidden = !live;
+    $('onlinePanel').classList.toggle('lobby', live && !net.started);
+    $('chatPanel').hidden = !live;
     $('onlineLive').hidden = !live;
     $('netStatus').textContent = live ? net.status : '';
     $('homeStatus').textContent = live ? '' : net.status;
@@ -1888,16 +1941,16 @@ function startUi() {
   }
 
   /* --- wiring --- */
-  const stakeButton = (id, which, delta) => $(id).addEventListener('click', () => {
-    if (net.role === 'client') return;
-    changeStake(match, which, delta);
+  for (const amount of RULES.stakeChoices) {
+    const option = el('option', '', chips(amount));
+    option.value = String(amount);
+    $('single').appendChild(option);
+  }
+  $('single').addEventListener('change', () => {
+    if (net.role !== 'client' && betweenHands()) setStake(match, Number($('single').value));
     render();
     broadcast();
   });
-  stakeButton('singleDown', 'single', -1);
-  stakeButton('singleUp', 'single', +1);
-  stakeButton('doubleDown', 'double', -1);
-  stakeButton('doubleUp', 'double', +1);
   $('localBtn').addEventListener('click', playLocal);
   $('homeBtn').addEventListener('click', goHome);
   $('hostForm').addEventListener('submit', (event) => { event.preventDefault(); hostTable(); });
@@ -1910,7 +1963,34 @@ function startUi() {
   render();   // opens on the home screen
 }
 
-if (typeof document !== 'undefined') startUi();
+/* ---------- 8. VERSION ---------- */
+
+// Browsers and the web host keep copies of this page, so an update can take a while to show.
+// The site also carries a tiny file, version.txt, holding the newest version's name. It is fetched
+// fresh on every visit; if it differs from the name below, the page offers to load the new one.
+// When releasing a new version, change this name and version.txt together.
+const VERSION = 'v8';
+
+function checkForNewVersion() {
+  const line = document.getElementById('versionLine');
+  if (line) line.textContent = 'Tonk ' + VERSION;
+  if (typeof fetch !== 'function' || location.protocol === 'file:') return;   // opened straight from a folder: nothing to check
+  fetch('version.txt?t=' + Date.now(), { cache: 'no-store' })
+    .then((response) => (response.ok ? response.text() : ''))
+    .then((text) => {
+      const latest = text.trim().slice(0, 40);
+      const alreadyAskedFor = new URLSearchParams(location.search).get('v') === latest;
+      if (!latest || latest === VERSION || alreadyAskedFor) return;
+      document.getElementById('updateBar').hidden = false;
+      document.getElementById('updateBtn').addEventListener('click', () => {
+        // A new address makes the browser fetch the page again instead of using its saved copy.
+        location.replace(location.pathname + '?v=' + encodeURIComponent(latest));
+      });
+    })
+    .catch(() => { /* offline or blocked: carry on with the version we have */ });
+}
+
+if (typeof document !== 'undefined') { startUi(); checkForNewVersion(); }
 </script>
 </body>
 </html>
