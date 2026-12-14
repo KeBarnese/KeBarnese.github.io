@@ -441,7 +441,7 @@ function dealHand(firstPlayer, stakes, count = 2) {
     stakes: { ...stakes },
     deck,
     discard: [],                   // top card is the last one
-    discardLog: [],                // every card ever put on the pile: { seat (null = turned up at the deal), card, takenBy }
+    discardLog: [],                // every card ever put on the pile: { seat, card, takenBy }
     players: Array.from({ length: count }, createPlayer),
     spreads: [],                   // { owner, kind, cards }
     front: firstPlayer,
@@ -454,8 +454,7 @@ function dealHand(firstPlayer, stakes, count = 2) {
   for (let i = 0; i < RULES.handSize; i++) {
     for (let k = 0; k < count; k++) state.players[(firstPlayer + k) % count].hand.push(deck.pop());
   }
-  state.discard.push(deck.pop());
-  state.discardLog.push({ seat: null, card: state.discard[0], takenBy: null });
+  // No card is turned up: the discard pile starts empty, so the first player has to draw from the deck.
 
   if (!checkDealtFifty(state)) beginTurn(state);
   return state;
@@ -1005,7 +1004,8 @@ function settleIfOver(match) {
   if (!result || match.settled) return;
   match.settled = true;
   match.handsPlayed += 1;
-  result.deltas.forEach((delta, seat) => { match.balances[seat] = roundMoney(match.balances[seat] + delta); });
+  // Balances are kept exact and only rounded for display, so a pot split three ways still sums to zero.
+  result.deltas.forEach((delta, seat) => { match.balances[seat] += delta; });
   for (const event of match.hand.events) {
     if (event.type === 'drop') match.dropSeen[event.player] = Math.max(match.dropSeen[event.player], event.total);
   }
@@ -1969,7 +1969,7 @@ function startUi() {
 // The site also carries a tiny file, version.txt, holding the newest version's name. It is fetched
 // fresh on every visit; if it differs from the name below, the page offers to load the new one.
 // When releasing a new version, change this name and version.txt together.
-const VERSION = 'v8';
+const VERSION = 'v9';
 
 function checkForNewVersion() {
   const line = document.getElementById('versionLine');
