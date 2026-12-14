@@ -18,6 +18,9 @@
     color-scheme: dark;
   }
   * { box-sizing: border-box; }
+  /* Anything marked hidden stays hidden, whatever layout its own rule gives it. Without this, a rule such as
+     "display: flex" on a panel wins over the hidden attribute and the panel shows when it should not. */
+  [hidden] { display: none !important; }
   html, body { margin: 0; background: var(--wood); color: var(--text); font-family: var(--body); font-size: 16px; line-height: 1.45; }
   main { max-width: 780px; margin: 0 auto; padding: 12px 16px 48px; display: flex; flex-direction: column; gap: 12px; }
   h1, h2 { font-family: var(--display); margin: 0; text-wrap: balance; }
@@ -34,38 +37,59 @@
 <main>
 
 <style>
-  header p { margin: 4px 0 0; color: var(--muted); max-width: 62ch; }
+  .top { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: baseline; justify-content: space-between; }
+  .top nav { display: flex; gap: 14px; align-items: center; }
+  .top a { color: var(--teal); }
+  #homeBtn { background: transparent; color: var(--teal); border: 1px solid var(--teal); border-radius: 99px; padding: 3px 12px; }
 </style>
-<header>
+<header class="top">
   <h1>Tonk</h1>
+  <nav>
+    <button id="homeBtn" type="button" hidden>Home</button>
+    <a href="rules.html" target="_blank" rel="noopener">Rules</a>
+  </nav>
 </header>
 
 <style>
-  .bar { display: flex; flex-direction: column; gap: 12px; }
-  .barRow { display: flex; flex-wrap: wrap; gap: 10px 24px; align-items: center; justify-content: space-between; }
-  .balances { display: flex; flex-wrap: wrap; gap: 8px 24px; margin: 0; }
-  .balances dt { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
-  .balances dd { margin: 0; font-size: 22px; }
-  .stakes, .setup { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; }
-  .stepper { display: flex; align-items: center; gap: 6px; }
-  .stepper button { width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--teal); background: transparent; color: var(--teal); line-height: 1; }
-  .stepper button:disabled, .setup button:disabled { opacity: .4; }
-  .stepper .num { min-width: 2ch; text-align: center; font-size: 18px; }
-  .pick { display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: center; border: 0; margin: 0; padding: 0; }
-  .pick legend { float: left; padding: 0; margin-right: 12px; color: var(--muted); font-size: 13px; text-transform: uppercase; letter-spacing: .08em; }
-  .pick label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
-  .pick small { color: var(--muted); }
-  .pick input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--teal); }
-  .pick input[type="text"] { width: 9.5ch; font: inherit; color: var(--text); background: var(--wood); border: 1px solid var(--edge); border-radius: 6px; padding: 3px 6px; }
-  .pick input:disabled { opacity: .6; }
-  .setup { row-gap: 12px; }
-  #newGame { background: transparent; color: var(--text); border: 1px solid var(--teal); border-radius: 99px; padding: 5px 14px; }
+  .home { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+  .choice { background: var(--table); border: 1px solid var(--edge); border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+  .choice p { margin: 0; color: var(--muted); }
+  .choice label { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin-bottom: -6px; }
+  .choice input { font: inherit; color: var(--text); background: var(--wood); border: 1px solid var(--edge); border-radius: 6px; padding: 7px 9px; width: 100%; }
+  #joinCode { text-transform: uppercase; letter-spacing: .14em; }
+  .choice .go { margin-top: auto; align-self: flex-start; border: 0; border-radius: 10px; padding: 10px 20px; background: var(--teal); color: var(--ink); font-weight: 600; }
+  .choice .go:disabled { opacity: .4; }
+  #homeStatus { grid-column: 1 / -1; margin: 0; min-height: 22px; color: var(--bad); }
 </style>
+<section class="home" id="home" aria-label="Choose how to play">
+  <div class="choice">
+    <h2>Play local</h2>
+    <p>On this device: on your own against the computer players, or passing it between up to three people.</p>
+    <button id="localBtn" type="button" class="go">Play local</button>
+  </div>
+  <form class="choice" id="hostForm">
+    <h2>Host a table</h2>
+    <p>Open an online table and give the others its code. Your browser runs the game.</p>
+    <label for="hostName">Your name</label>
+    <input type="text" id="hostName" maxlength="12" autocomplete="off">
+    <button id="hostBtn" type="submit" class="go">Host</button>
+  </form>
+  <form class="choice" id="joinForm">
+    <h2>Join a table</h2>
+    <p>Join a table someone else is hosting.</p>
+    <label for="joinName">Your name</label>
+    <input type="text" id="joinName" maxlength="12" autocomplete="off">
+    <label for="joinCode">Table code</label>
+    <input type="text" id="joinCode" maxlength="5" autocomplete="off">
+    <button id="joinBtn" type="submit" class="go">Join</button>
+  </form>
+  <p id="homeStatus" role="status" aria-live="polite"></p>
+</section>
+
 <style>
   .online { background: var(--table); border: 1px solid var(--edge); border-radius: 14px; padding: 12px 16px; display: flex; flex-direction: column; gap: 10px; }
   .online .line { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
   .online input[type="text"] { font: inherit; color: var(--text); background: var(--wood); border: 1px solid var(--edge); border-radius: 6px; padding: 5px 8px; }
-  #netName { width: 12ch; } #joinCode { width: 8ch; text-transform: uppercase; letter-spacing: .12em; }
   .online button { background: transparent; color: var(--text); border: 1px solid var(--teal); border-radius: 99px; padding: 5px 14px; }
   .online button:disabled { opacity: .4; }
   .code { font-family: var(--mono); font-size: 26px; letter-spacing: .16em; color: var(--teal); }
@@ -81,15 +105,8 @@
   #chatLog .none { color: var(--muted); }
   #chatText { flex: 1 1 200px; min-width: 0; }
 </style>
-<section class="online" id="onlinePanel" aria-labelledby="onlineTitle">
-  <h2 id="onlineTitle">Play online</h2>
-  <div id="onlineIdle" class="line">
-    <label for="netName">Your name</label><input type="text" id="netName" maxlength="12" value="Player">
-    <button id="hostBtn" type="button">Host a table</button>
-    <span class="muted">or</span>
-    <label for="joinCode">Table code</label><input type="text" id="joinCode" maxlength="5" autocomplete="off">
-    <button id="joinBtn" type="button">Join</button>
-  </div>
+<section class="online" id="onlinePanel" aria-labelledby="onlineTitle" hidden>
+  <h2 id="onlineTitle">Online table</h2>
   <div id="onlineLive" hidden>
     <div class="line"><span id="roleLine"></span><span class="code" id="tableCode"></span><button id="leaveBtn" type="button">Leave the table</button></div>
     <ul class="people" id="lobbyList"></ul>
@@ -248,29 +265,6 @@
   <section class="panel" id="logPanel" aria-labelledby="logTitle">
     <h2 id="logTitle">This hand, move by move</h2>
     <ol id="log" aria-live="polite"></ol>
-  </section>
-  <section class="panel" aria-labelledby="rulesTitle">
-    <h2 id="rulesTitle">Rules in this game</h2>
-    <ul>
-      <li>Face cards count 10, aces 1, other cards their number. No wild cards.</li>
-      <li>Seats are shuffled when a game starts and stay the same for every hand of that game. Play goes round in the order the players are listed.</li>
-      <li>A new game starts with every player drawing a card. The lowest card gets the front and plays first. After that, whoever won the last hand has the front.</li>
-      <li>A dealt 50 always wins, at once, and pays the double amount. A dealt 49 wins the tonk amount, but only when your first turn comes: if someone drops before then, your 49 counts as 49 points and loses.</li>
-      <li>On your turn: drop, or draw from the deck or the discard pile. Then spread, hit, and discard one card.</li>
-      <li>A spread is three or four of a kind, or three or more in a row in one suit. Aces are low.</li>
-      <li>You can hit any spread on the table. Hitting another player's spread holds them: they cannot drop on their next turn.</li>
-      <li>Getting rid of every card is a tonk. Doing it with two spreads of your own is a double tonk. Every other player pays the winner.</li>
-      <li>Dropping wins if your total is the lowest at the table. If anyone is equal or lower you are caught, and you pay the double amount to each player who caught you.</li>
-      <li>If the deck runs out, the lowest total wins.</li>
-      <li>Ties: if two players are dealt 50, or tie for lowest when the deck runs out, they split the pot. Every other player pays, and the tied players share it equally. Heads up, a tie pays nothing.</li>
-      <li>Messages: at an online table, anything typed in the message box is shown to everyone at the table.</li>
-      <li>Online: one player hosts a table and gives the others its code. The host's browser runs the game and sends each player only their own cards. If the host leaves, the table closes. A player who drops out is played by the computer until they join again under the same name.</li>
-      <li>Pass and play: with two or three people, the device is passed round. Each person's hand stays hidden until they tap to show it on their own turn, and is hidden again as soon as they discard.</li>
-      <li>Ruby plays a simple game and only drops on a very low hand. Hank remembers every card shown and drops on a fair total. Pearl works out the odds, and reads what your pickups, discards and decisions not to drop say about your hand. None of them can see your cards.</li>
-      <li>When a hand ends, the rest of the deck is turned face up in the order it would have been drawn, next card first.</li>
-      <li>Only the top card of the discard pile can be picked up. Cards under it are dead for the rest of the hand.</li>
-      <li>Each player's last discard is shown at their seat. A plain card is now buried and dead, a teal outline is the top of the pile, and a crossed-out card was picked up by the player named beside it.</li>
-    </ul>
   </section>
 </div>
 
@@ -990,6 +984,7 @@ function startUi() {
   let solo = true;                // one person at the device: the game calls them "You" and always shows their hand
   let revealed = null;            // pass and play: the seat whose hand is on screen right now, if any
   let setupMessage = null;        // shown beside the player checkboxes
+  let atHome = true;              // the home screen is showing: choose local, host or join
   const selected = new Set();     // cards picked in the hand on screen
   const log = [];                 // this hand's moves, newest first
   let message = null;             // a refusal to show in place of the usual prompt
@@ -1202,7 +1197,7 @@ function startUi() {
     $('scoreBar').hidden = lobbyOnly;
     $('frontPanel').hidden = !waiting || lobbyOnly;
     $('table').hidden = waiting || lobbyOnly;
-    $('logPanel').hidden = waiting || lobbyOnly;
+    $('logPanel').hidden = waiting || lobbyOnly || online();   // online there is no move-by-move recap, only each player's last turn
     $('dealFirst').hidden = net.role === 'client';
     if (!waiting || lobbyOnly) return;
 
@@ -1413,8 +1408,14 @@ function startUi() {
     $('log').innerHTML = log.map((line) => '<li>' + line + '</li>').join('') || '<li>The hand has just been dealt.</li>';
   }
 
+  const GAME_SECTIONS = ['scoreBar', 'frontPanel', 'table', 'logPanel', 'setupBar'];
+
   function render() {
+    const home = atHome && !online();
+    $('home').hidden = !home;
+    $('homeBtn').hidden = home || online();           // online, "Leave the table" is the way back
     renderOnline();
+    if (home) { for (const id of GAME_SECTIONS) $(id).hidden = true; return; }
     renderBar();
     renderFrontPanel();
     if (match.hand === null || (online() && !net.started)) return;
@@ -1644,8 +1645,9 @@ function startUi() {
 
   function hostTable() {
     if (typeof Peer === 'undefined') { setStatus('Online play is unavailable: the connection library did not load.'); return; }
-    if (!betweenHands()) { setStatus('Finish the hand in play before hosting a table.'); return; }
-    net.myName = cleanName($('netName').value, 'Host');
+    const typed = cleanName($('hostName').value, '');
+    if (!typed) { setStatus('Type your name to host a table.'); return; }
+    net.myName = typed;
     net.role = 'host';
     net.started = false;
     net.guests = [];
@@ -1763,10 +1765,11 @@ function startUi() {
 
   function joinTable() {
     if (typeof Peer === 'undefined') { setStatus('Online play is unavailable: the connection library did not load.'); return; }
-    if (!betweenHands()) { setStatus('Finish the hand in play before joining a table.'); return; }
+    const typed = cleanName($('joinName').value, '');
+    if (!typed) { setStatus('Type your name to join a table.'); return; }
     const code = ($('joinCode').value.toUpperCase().match(/[A-Z0-9]/g) || []).join('').slice(0, 5);
     if (code.length !== 5) { setStatus('Type the five-character table code the host gave you.'); return; }
-    net.myName = cleanName($('netName').value, 'Guest');
+    net.myName = typed;
     net.role = 'client';
     net.code = code;
     net.started = false;
@@ -1823,8 +1826,9 @@ function startUi() {
     render();
   }
 
-  /** Back to playing on this device only. */
+  /** Leave an online table (or lose it) and return to the home screen. */
   function leaveTable(why) {
+    atHome = true;
     const peer = net.peer;
     net.peer = null;
     if (peer) peer.destroy();
@@ -1844,19 +1848,43 @@ function startUi() {
 
   function renderOnline() {
     const live = online();
-    $('onlineIdle').hidden = live;
+    $('onlinePanel').hidden = !live;
     $('onlineLive').hidden = !live;
-    $('netStatus').textContent = net.status;
+    $('netStatus').textContent = live ? net.status : '';
+    $('homeStatus').textContent = live ? '' : net.status;
     const blocked = typeof Peer === 'undefined';
     $('hostBtn').disabled = blocked;
     $('joinBtn').disabled = blocked;
-    if (blocked && !net.status) $('netStatus').textContent = 'Online play needs the file peerjs.min.js next to this page.';
+    if (blocked && !live && !net.status) $('homeStatus').textContent = 'Online play needs the file peerjs.min.js next to this page.';
     if (!live) return;
     $('roleLine').textContent = net.role === 'host' ? 'You are hosting table' : 'You joined table';
     $('tableCode').textContent = net.code;
     const names = net.role === 'host' ? [net.myName, ...net.guests.filter((guest) => guest.conn.open).map((guest) => guest.name)] : net.lobby;
     fill($('lobbyList'), names.map((name) => el('li', '', name)));
     renderChat();
+  }
+
+  /* --- the home screen --- */
+
+  /** A fresh table on this device, opening on its draw for the front. */
+  function playLocal() {
+    atHome = false;
+    net.status = '';
+    resetTable();
+    match = createMatch(['ruby'], match.stakes);
+    adoptMatch();
+    render();
+  }
+
+  /** Back to the home screen from a local game. The game in progress is dropped. */
+  function goHome() {
+    if (online()) return;
+    atHome = true;
+    net.status = '';
+    resetTable();
+    match = createMatch(['ruby'], match.stakes);
+    adoptMatch();
+    render();
   }
 
   /* --- wiring --- */
@@ -1870,14 +1898,16 @@ function startUi() {
   stakeButton('singleUp', 'single', +1);
   stakeButton('doubleDown', 'double', -1);
   stakeButton('doubleUp', 'double', +1);
-  $('hostBtn').addEventListener('click', hostTable);
-  $('joinBtn').addEventListener('click', joinTable);
+  $('localBtn').addEventListener('click', playLocal);
+  $('homeBtn').addEventListener('click', goHome);
+  $('hostForm').addEventListener('submit', (event) => { event.preventDefault(); hostTable(); });
+  $('joinForm').addEventListener('submit', (event) => { event.preventDefault(); joinTable(); });
   $('leaveBtn').addEventListener('click', () => leaveTable(''));
   $('chatForm').addEventListener('submit', (event) => { event.preventDefault(); sendChat(); });
   $('newGame').addEventListener('click', newGame);
   $('dealFirst').addEventListener('click', dealNext);
 
-  render();   // opens on the draw for the front
+  render();   // opens on the home screen
 }
 
 if (typeof document !== 'undefined') startUi();

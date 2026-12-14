@@ -9,19 +9,28 @@ device, alone or passed round between up to three people.
 
 | File | What it is |
 |---|---|
-| `index.html` | The whole game: page, rules, computer players and online play |
+| `index.html` | The game: home screen, local play, online play and the computer players |
+| `rules.html` | The full rules, linked from every screen of the game |
 | `peerjs.min.js` | PeerJS 1.5.5, the library that connects the browsers to each other |
 | `PEERJS-LICENSE.txt` | The licence for PeerJS (MIT) |
 
-Keep `index.html` and `peerjs.min.js` in the same folder. Nothing needs to be
+Keep `index.html`, `rules.html` and `peerjs.min.js` in the same folder. Nothing needs to be
 installed or built.
+
+## The home screen
+
+The page opens on three choices:
+
+- **Play local**: on this device, alone or passed between up to three people.
+- **Host a table**: type your name to open an online table.
+- **Join a table**: type your name and the host's code.
 
 ## Playing online
 
 1. Everyone opens the same web address.
-2. The host types a name and presses **Host a table**. A code appears.
-3. The host tells the others the code. Each of them types a name and the code,
-   then presses **Join**.
+2. The host types a name under **Host a table** and presses **Host**. A code appears.
+3. The host tells the others the code. Each of them types a name and the code
+   under **Join a table**, then presses **Join**.
 4. The host ticks any computer players to add and presses **Start new game**.
 
 The host's browser runs the game and sends each player only their own cards.
@@ -43,4 +52,4 @@ The browsers connect directly to each other. A free public service
 
 ## House rules
 
-They are listed on the page itself, in the "Rules in this game" panel.
+They are in `rules.html`, reached from the **Rules** link at the top of every screen.
