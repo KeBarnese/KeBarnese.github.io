@@ -710,6 +710,43 @@ Died aged 60; no obituary located.
 
 ---
 
+## Barnisi — Salvatore's Italian draft records (class of 1888)
+
+Added Dec 2026 from photographs taken by the researchers in Sicily:
+`records/military/barnisi-salvatore-lista-di-leva-1888-pachino.jpg` (+ `-cover`),
+`records/military/barnisi-salvatore-registro-sommario-leva-1888.jpg` (+ `-cover`),
+translation at `records/translations/barnisi-salvatore-leva-1888.html`. Linked on
+`p/salvatore-barnisi.html` (new Military row + records) and
+`p/giuseppe-carmela-barnisi.html`.
+
+What they show: draft list no. 18 repeats the birth act (28 Apr 1888, Giuseppe &
+**Barnizzi** Carmela, neither marked *fu*). Summary register no. 229 has no height
+and no verdict, only **"Delegata la visita al Consiglio di leva di Cefalù"**.
+
+- [ ] **Holding archive and shelfmark for both registers** — ask the researchers.
+      The photos' metadata puts them in the city of Siracusa on 9 Dec 2026, so
+      the Archivio di Stato di Siracusa is the presumption; the translation page
+      says so and flags it as unconfirmed.
+- [x] Full-size JPGs in place (converted from the researchers' HEIC originals,
+      metadata stripped). The HEIC originals sit beside them in
+      `records/military/` and are git-ignored — they carry GPS and device data.
+- [ ] **Cefalù draft board records, class of 1888** — the verdict on Salvatore
+      (fit / exempt / enrolled / renitente) was recorded there, not at Pachino.
+      Probably Archivio di Stato di Palermo; confirm with the researchers.
+- [ ] If he was enrolled: his **foglio matricolare**. Which military district
+      holds it is not established.
+- [ ] **"Stationed in Cefalù" is NOT supported by these records.** The entry is a
+      delegated medical exam by a civil selection board. Do not put it on the
+      site as service unless an enrollment or matricola record turns up.
+- [ ] **Carmela Barnizzi's death act, Pachino, c. 1905 – May 1908.** No *fu* on
+      the draft list (undated; form printed 1904) but *fu* on the 20 May 1908
+      free-status certificate. The death act should name her parents. The
+      window's lower end is an inference from a clerk's silence.
+- [ ] Re-read the 1908 marriage act's printed line on whether the groom had
+      satisfied his draft obligations (*obblighi di leva*).
+
+---
+
 ## Site maintenance
 
 - [ ] **`build_site.py` and `populate_records.py` are missing from the repo.**

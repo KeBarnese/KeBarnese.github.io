@@ -6,3 +6,7 @@
 
 # Working drafts — the site publishes PDFs and images, not Word docs
 *.docx
+
+# Phone originals — carry GPS/device metadata; the site publishes converted JPGs
+*.heic
+*.HEIC
