@@ -742,8 +742,59 @@ and no verdict, only **"Delegata la visita al Consiglio di leva di Cefalù"**.
       the draft list (undated; form printed 1904) but *fu* on the 20 May 1908
       free-status certificate. The death act should name her parents. The
       window's lower end is an inference from a clerk's silence.
-- [ ] Re-read the 1908 marriage act's printed line on whether the groom had
-      satisfied his draft obligations (*obblighi di leva*).
+- [x] The 1908 marriage act's line on draft obligations: the site's translation
+      already reads "has not yet fulfilled his military-service obligations".
+      Now quoted in the Military row on his page.
+
+---
+
+## Site audit — December 2026
+
+Every page was cross-checked against the tree, the people list, the places page
+and the translations. About seventy-five corrections were applied where a
+document on the site settled the point (see the commit). These could not be
+settled from what is on the site and were left as they are:
+
+- [ ] **Living people.** The policy at the top of this file says living people
+      get a name and a relationship only. The pages for Cheryl, Frank Martin,
+      Tom, Michael and Brian carry full birth dates and places, a marriage
+      date, an occupation and children's birth years. Decide whether the policy
+      or the pages should change. The home-page footer also still says
+      "not linked from anywhere" although the repository is public.
+- [ ] **Esther (Pasqua Auppa) — 1881–82 or 1883?** Marriage act age 23 (Feb
+      1905) against headstone 29 May 1883. Header left at 1883; both now stated.
+      Her Lascari birth act settles it.
+- [ ] **Francesco Covelli (Frank L.) — 1906 or c. 1908?** Headstone 25 Dec 1906
+      against age 5 on the April 1913 manifest. Lascari birth act settles it.
+- [ ] **Betty's obituary date.** Her page cites the Los Angeles Daily News of
+      8 Aug 2011; Arthur's page and this file say June 2011. She died 4 Jun 2011.
+      The obituary is not in `records/`.
+- [ ] **Did Jack Bell serve?** Joseph's page calls Joseph "the only one of the
+      six brothers who never served"; Jack's page shows a 1945 rejection and
+      merchant-sailor draft cards, and no service record.
+- [ ] **Roman on the Rochambeau.** The manifest gives him as 19 in March 1916;
+      born 5 Jun 1892 he was 23. His page treats the passenger as him without
+      noting the four-year gap.
+- [ ] **Juan Sanchez — orphaned young, or alive in 1918?** Roman's 1918 draft
+      card names his father as next of kin. The couple's page now states both.
+- [ ] **William Hunter's story** says the family was "living in Caseyville by
+      1910"; the 1910 census on his page says Magisterial District 4, and no
+      row on his or Ida's page mentions Caseyville.
+- [ ] **Valeria's middle initial** — M. across the site, A. on the 1920 census
+      (already noted on her page).
+- [ ] **Samuel Jr. "the only one who did not go west"** — true of the siblings
+      whose deaths are placed; Mary Karaba's place of death is still unknown.
+- [ ] **Carmela Barnizzi — living or dead in July 1908?** Pachino certificate
+      says *fu*; the Lascari marriage act says "resident in Pachino". Both now
+      stated on the couple's page.
+- [ ] **Seventeen record files are linked from no page** — among them Roman's
+      1940 census and 1942 draft card, Agostino Macaluso's 1970 obituary, Ralph
+      Morales's death certificate, the Bell–Laura divorce, the 1829 Irish
+      arrival, and the El Cid / Cabazon clippings. Some may be deliberate
+      (Jerald Bell's marriage; the 1980 stabbing clipping).
+- [ ] **Project copies of four translations are now behind the site**: Salvatore's
+      1888 birth, Domenico's 1884 birth, Domenico's 1905 poverty certificate,
+      Francesca's 1907 death.
 
 ---
 
